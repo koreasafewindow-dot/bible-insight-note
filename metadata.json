@@ -1,0 +1,6 @@
+{
+  "name": "성경 통찰 심화 연구 노트",
+  "description": "성경 통찰 표제어별 심화 연구, 성구 대조, 형광펜 하이라이트, 묵상 메모, 진도 복습, 통찰 원문 뷰어, A4 인쇄 및 JSON 병합·백업을 지원하는 3단 연구 노트",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

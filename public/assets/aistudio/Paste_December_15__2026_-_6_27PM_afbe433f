@@ -1,0 +1,3049 @@
+기존 디자인, 데이터(`DEFAULT_DATA`, `OFFICIAL_INSIGHT_INDEX`), 모든 기능(형광펜, 메모, 진도율/복습, A4 인쇄, JSON 병합/백업)을 100% 그대로 유지한 상태에서 요청하신 두 가지 사항(3단 독립 스크롤 및 우측 패널 상단 고정 탭 바·통찰 원문 뷰어·자동 탭 전환)을 반영한 전체 HTML 파일입니다.
+
+```html
+<!DOCTYPE html>
+<html lang="ko" data-theme="light" data-font="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>성경 통찰 심화 연구 노트</title>
+  <style>
+    :root {
+      --primary: #1b5e3a;
+      --primary-light: #e8f3ed;
+      --primary-hover: #14472c;
+      --bg: #f4f6f5;
+      --card-bg: #ffffff;
+      --card-sub: #fafafa;
+      --right-bg: #f9fbfa;
+      --text: #1f2937;
+      --text-body: #262f3d;
+      --text-muted: #6b7280;
+      --border: #d1d5db;
+      --border-light: #e5e7eb;
+      --accent: #b45309;
+      --accent-bg: #fef3c7;
+      --accent-text: #3b2606;
+      --chip-bg: #eef2f0;
+      --hover-row: #f3f7f5;
+      --map-bg: #eef6f2;
+      --map-border: #c6e0d2;
+      --hl-item-bg: #f8fafc;
+      --body-font-size: 0.98rem;
+      --body-line-height: 1.78;
+    }
+    :root[data-theme="dark"] {
+      --primary: #34a86c;
+      --primary-light: #1a3326;
+      --primary-hover: #288957;
+      --bg: #121514;
+      --card-bg: #1b201e;
+      --card-sub: #161a18;
+      --right-bg: #161b19;
+      --text: #e5e7eb;
+      --text-body: #d1d5db;
+      --text-muted: #9ca3af;
+      --border: #333b37;
+      --border-light: #2a322e;
+      --accent: #f59e0b;
+      --accent-bg: #2e2412;
+      --accent-text: #fde68a;
+      --chip-bg: #232a27;
+      --hover-row: #212a26;
+      --map-bg: #182921;
+      --map-border: #2a4739;
+      --hl-item-bg: #202624;
+    }
+    :root[data-font="sm"] { --body-font-size: 0.90rem; --body-line-height: 1.68; }
+    :root[data-font="md"] { --body-font-size: 0.98rem; --body-line-height: 1.78; }
+    :root[data-font="lg"] { --body-font-size: 1.08rem; --body-line-height: 1.88; }
+    :root[data-font="xl"] { --body-font-size: 1.18rem; --body-line-height: 1.96; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background 0.2s, color 0.2s;
+    }
+    header {
+      background: #1b5e3a;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+      z-index: 10;
+    }
+    :root[data-theme="dark"] header {
+      background: #133b26;
+      border-bottom: 1px solid #234d37;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0,0,0,0.22);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .progress-bar-wrap {
+      width: 68px;
+      height: 7px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: #86efac;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    select, input[type="text"], input[type="date"] {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      background: var(--card-bg);
+      color: var(--text);
+    }
+    button {
+      padding: 6px 11px;
+      border-radius: 6px;
+      border: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; }
+    .btn-light:hover { background: rgba(255,255,255,0.28); }
+    .btn-light.active-toggle { background: #ffffff; color: #1b5e3a; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: var(--card-bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--hover-row); }
+
+    .font-btn-group {
+      display: inline-flex;
+      background: rgba(255,255,255,0.14);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .font-btn {
+      padding: 4px 7px;
+      font-size: 0.78rem;
+      background: transparent;
+      color: #fff;
+      border-radius: 4px;
+    }
+    .font-btn.active {
+      background: #fff;
+      color: #1b5e3a;
+    }
+
+    .main-container {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 305px;
+      height: 100%;
+      min-height: 0;
+      background: var(--card-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      transition: width 0.2s ease;
+    }
+    body.hide-left .sidebar {
+      display: none;
+    }
+    .sidebar-header {
+      padding: 11px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card-sub);
+      flex-shrink: 0;
+    }
+    .sidebar-header input { width: 100%; margin-bottom: 8px; }
+    .mode-switch-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+    .mode-btn {
+      flex: 1;
+      text-align: center;
+      padding: 5px 6px;
+      font-size: 0.8rem;
+      border-radius: 5px;
+      background: var(--chip-bg);
+      color: var(--text);
+      cursor: pointer;
+      border: 1px solid var(--border-light);
+      font-weight: 600;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .filter-row {
+      display: flex;
+      gap: 5px;
+    }
+    .filter-chip {
+      flex: 1;
+      text-align: center;
+      padding: 4px 5px;
+      font-size: 0.78rem;
+      border-radius: 4px;
+      background: var(--chip-bg);
+      color: var(--text);
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .filter-chip.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+    .topic-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .day-group-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin: 8px 0 4px;
+    }
+    .topic-item {
+      padding: 8px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      margin-bottom: 3px;
+      border: 1px solid transparent;
+    }
+    .topic-item:hover { background: var(--hover-row); }
+    .topic-item.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .topic-badges { display: flex; gap: 3px; font-size: 0.78rem; }
+
+    .content-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+    .study-pane {
+      flex: 1.35;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 22px 28px;
+      border-right: 1px solid var(--border);
+      background: var(--card-bg);
+    }
+    body.hide-right .study-pane {
+      border-right: none;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .right-pane {
+      flex: 0.92;
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 18px 18px 18px;
+      background: var(--right-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    body.hide-right .right-pane {
+      display: none;
+    }
+
+    /* 우측 패널 최상단 고정 탭 바 */
+    .right-tab-bar {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      background: var(--right-bg);
+      padding: 13px 18px 10px 18px;
+      margin: 0 -18px 0 -18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .right-tab-btn {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      justify-content: center;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .right-tab-btn:hover {
+      background: var(--hover-row);
+    }
+    .right-tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .right-tab-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .right-tab-panel.hidden {
+      display: none;
+    }
+
+    /* 통찰 원문 탭 스타일 */
+    .insight-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .insight-meta-item {
+      background: var(--primary-light);
+      border: 1px solid var(--map-border);
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+    .insight-meta-label {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .insight-meta-val {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+    .insight-viewer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .insight-notice {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: var(--card-sub);
+      border: 1px solid var(--border-light);
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .insight-iframe-wrap {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .insight-iframe-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: var(--primary-light);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .insight-iframe {
+      width: 100%;
+      height: 440px;
+      border: none;
+      display: block;
+      background: #fff;
+    }
+    .insight-ref-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .insight-ref-card {
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border-light);
+      background: var(--card-sub);
+      font-size: 0.87rem;
+      line-height: 1.6;
+    }
+    .insight-ref-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      gap: 6px;
+    }
+    .insight-ref-link {
+      font-weight: 800;
+      color: var(--primary);
+      cursor: pointer;
+    }
+    .insight-ref-link:hover {
+      text-decoration: underline;
+    }
+
+    .topic-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--primary-light);
+      margin-bottom: 18px;
+    }
+    .topic-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .topic-meta {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 15px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .section-title {
+      font-size: 1.03rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .section-body {
+      font-size: var(--body-font-size);
+      color: var(--text-body);
+      white-space: pre-line;
+      line-height: var(--body-line-height);
+    }
+    /* 본문 내 연관 표제어 자동 링크 */
+    .topic-cross-link {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      padding: 0 2px;
+      border-radius: 3px;
+      transition: background 0.15s;
+    }
+    .topic-cross-link:hover {
+      background: var(--primary-light);
+      text-decoration-style: solid;
+    }
+
+    .verse-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .verse-tag {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid var(--map-border);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .verse-tag:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .panel-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .panel-box h3 {
+      font-size: 0.96rem;
+      color: var(--primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .scripture-display {
+      background: var(--accent-bg);
+      border-left: 4px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-size: var(--body-font-size);
+      color: var(--accent-text);
+      line-height: 1.72;
+    }
+    .scripture-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .scripture-ref {
+      font-weight: 800;
+      color: var(--accent);
+      display: inline-block;
+    }
+    .context-verses {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(180, 83, 9, 0.35);
+      font-size: 0.88rem;
+      opacity: 0.92;
+    }
+    .context-verse-item {
+      margin-bottom: 5px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.35);
+    }
+    :root[data-theme="dark"] .context-verse-item {
+      background: rgba(0,0,0,0.22);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 145px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      background: var(--card-bg);
+      color: var(--text);
+      resize: vertical;
+    }
+    .map-box {
+      background: var(--map-bg);
+      border: 1px solid var(--map-border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    /* ========== 형광펜 하이라이트 스타일 ========== */
+    mark.hl-mark {
+      padding: 1px 3px;
+      border-radius: 3px;
+      color: #111827;
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+    mark.hl-mark:hover {
+      filter: brightness(0.93);
+      outline: 1px dashed rgba(0,0,0,0.35);
+    }
+    mark.hl-yellow { background-color: #fef08a; border-bottom: 2px solid #eab308; }
+    mark.hl-green  { background-color: #bbf7d0; border-bottom: 2px solid #22c55e; }
+    mark.hl-pink   { background-color: #fbcfe8; border-bottom: 2px solid #ec4899; }
+    mark.hl-blue   { background-color: #bae6fd; border-bottom: 2px solid #0ea5e9; }
+
+    .hl-toolbar {
+      position: fixed;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: #1f2937;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      z-index: 300;
+      transform: translateX(-50%);
+      user-select: none;
+    }
+    .hl-toolbar.visible { display: flex; }
+    .hl-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      cursor: pointer;
+      padding: 0;
+      display: inline-block;
+      transition: transform 0.12s;
+    }
+    .hl-swatch:hover { transform: scale(1.18); }
+    .hl-swatch.yellow { background: #fef08a; }
+    .hl-swatch.green  { background: #bbf7d0; }
+    .hl-swatch.pink   { background: #fbcfe8; }
+    .hl-swatch.blue   { background: #bae6fd; }
+    .hl-label {
+      font-size: 0.76rem;
+      color: #e5e7eb;
+      margin-right: 2px;
+      font-weight: 600;
+    }
+
+    .hl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+    .hl-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--hl-item-bg);
+      border: 1px solid var(--border-light);
+      font-size: 0.85rem;
+    }
+    .hl-item-text {
+      flex: 1;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+    .hl-item-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-right: 5px;
+      color: #111827;
+    }
+    .hl-del-btn {
+      background: transparent;
+      color: #9ca3af;
+      padding: 2px 5px;
+      font-size: 0.8rem;
+      border-radius: 4px;
+    }
+    .hl-del-btn:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card-bg);
+      color: var(--text);
+      width: 100%;
+      max-width: 780px;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .status-ok { color: #16a34a; }
+    .status-err { color: #dc2626; }
+
+    /* 복습 모달 카드 */
+    .review-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .review-stat-card {
+      background: var(--primary-light);
+      border: 1px solid var(--map-border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .review-stat-num {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .review-stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .review-entry {
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: var(--card-sub);
+    }
+    .review-entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .review-entry-title {
+      font-weight: 800;
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .review-entry-title:hover { text-decoration: underline; }
+
+    /* 인쇄 전용 헤더/영역 (평소에는 숨김) */
+    .print-only-header,
+    .print-only-scriptures,
+    .print-only-memo,
+    .print-only-footer {
+      display: none;
+    }
+
+    @media (max-width: 960px) {
+      body { height: auto; overflow: auto; }
+      .main-container { flex-direction: column; overflow: visible; }
+      .sidebar { width: 100%; height: auto; max-height: 280px; border-right: none; border-bottom: 1px solid var(--border); }
+      .content-area { flex-direction: column; overflow: visible; }
+      .study-pane { height: auto; overflow-y: visible; border-right: none; border-bottom: 1px solid var(--border); padding: 16px; }
+      .right-pane { height: auto; overflow-y: visible; padding: 0 14px 14px 14px; }
+      .right-tab-bar { margin: 0 -14px 0 -14px; padding: 12px 14px 10px 14px; }
+    }
+
+    /* ========== A4 깔끔한 인쇄 / PDF 내보내기 스타일 ========== */
+    @page {
+      size: A4 portrait;
+      margin: 16mm 15mm 16mm 15mm;
+    }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      html, body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        font-size: 10.5pt !important;
+        line-height: 1.6 !important;
+      }
+      header,
+      .sidebar,
+      .right-pane,
+      .action-btns,
+      .hl-toolbar,
+      .modal-backdrop,
+      .no-print {
+        display: none !important;
+      }
+      .main-container,
+      .content-area {
+        display: block !important;
+        overflow: visible !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      .study-pane {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+      .topic-cross-link {
+        text-decoration: none !important;
+        color: inherit !important;
+        font-weight: inherit !important;
+      }
+      .print-only-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #9ca3af;
+        padding-bottom: 6px;
+        margin-bottom: 14px;
+        font-size: 8.5pt;
+        color: #4b5563;
+      }
+      .topic-header {
+        border-bottom: 2px solid #1b5e3a !important;
+        padding-bottom: 10px !important;
+        margin-bottom: 14px !important;
+      }
+      .topic-title {
+        font-size: 18pt !important;
+        color: #1b5e3a !important;
+      }
+      .topic-meta {
+        font-size: 9pt !important;
+        color: #4b5563 !important;
+      }
+      .section-card {
+        background: #ffffff !important;
+        border: 1px solid #d1d5db !important;
+        box-shadow: none !important;
+        padding: 11px 14px !important;
+        margin-bottom: 11px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .section-title {
+        font-size: 11pt !important;
+        color: #1b5e3a !important;
+        margin-bottom: 5px !important;
+      }
+      .section-body {
+        font-size: 10pt !important;
+        color: #1f2937 !important;
+        line-height: 1.65 !important;
+      }
+      .verse-tags {
+        margin-top: 8px !important;
+      }
+      .verse-tag {
+        background: #f3f7f5 !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #1b5e3a !important;
+        font-size: 8.5pt !important;
+        padding: 2px 8px !important;
+      }
+      .print-only-scriptures {
+        display: block !important;
+        margin-top: 14px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 12px 14px;
+        background: #fffbeb !important;
+        break-inside: avoid;
+      }
+      .print-only-scriptures h4 {
+        font-size: 10.5pt;
+        color: #92400e;
+        margin-bottom: 8px;
+        border-bottom: 1px solid #fde68a;
+        padding-bottom: 4px;
+      }
+      .print-verse-item {
+        margin-bottom: 6px;
+        font-size: 9.5pt;
+        line-height: 1.55;
+      }
+      .print-verse-item:last-child { margin-bottom: 0; }
+      .print-only-memo {
+        display: block !important;
+        margin-top: 14px;
+        border: 1.5px solid #1b5e3a;
+        border-radius: 8px;
+        padding: 12px 14px;
+        background: #f9fbfa !important;
+        break-inside: avoid;
+      }
+      .print-only-memo h4 {
+        font-size: 10.5pt;
+        color: #1b5e3a;
+        margin-bottom: 6px;
+      }
+      .print-memo-body {
+        font-size: 10pt;
+        white-space: pre-wrap;
+        min-height: 60px;
+        color: #111827;
+      }
+      .print-only-footer {
+        display: block !important;
+        margin-top: 16px;
+        text-align: right;
+        font-size: 8pt;
+        color: #6b7280;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="header-title">
+      <button class="btn-light" id="toggleLeftBtn" onclick="togglePane('left')" title="좌측 목차 접기/펼치기">☰ 목차</button>
+      <span>📖 성경 통찰 심화 연구 노트</span>
+    </div>
+    <div class="progress-pill" title="전체 표제어 완독 진도율">
+      <span id="progressText">완독 0/0 (0%)</span>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progressBarFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <select id="daySelect" title="일차 필터"></select>
+
+    <div class="font-btn-group" title="본문 글자 크기 조절">
+      <button class="font-btn" data-size="sm" onclick="setFontSize('sm')">가-</button>
+      <button class="font-btn active" data-size="md" onclick="setFontSize('md')">가</button>
+      <button class="font-btn" data-size="lg" onclick="setFontSize('lg')">가+</button>
+      <button class="font-btn" data-size="xl" onclick="setFontSize('xl')">가++</button>
+    </div>
+
+    <button class="btn-light" id="themeToggleBtn" onclick="toggleTheme()" title="야간/다크 모드 전환">🌙 야간모드</button>
+    <button class="btn-light" id="toggleRightBtn" onclick="togglePane('right')" title="우측 보조 패널 접기/펼치기 (집중 모드)">📖 집중모드</button>
+    <button class="btn-light" onclick="openReviewModal()" title="완독 현황과 형광펜·메모 모아보기">📊 진도/묵상복습</button>
+    <button class="btn-light" onclick="printCurrentStudy()" title="현재 표제어를 A4 규격으로 인쇄하거나 PDF로 저장합니다">🖨️ A4</button>
+    <button class="btn-light" onclick="openModal()">📥 병합/백업</button>
+  </div>
+</header>
+
+<div class="main-container">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <input type="text" id="searchInput" placeholder="표제어, 본문, 성구 검색...">
+      <div class="mode-switch-row">
+        <div class="mode-btn active" id="modeDayBtn" onclick="setListMode('day')">📅 일차별 보기</div>
+        <div class="mode-btn" id="modeAlphaBtn" onclick="setListMode('alpha')">🔤 가나다 색인</div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-chip active" data-filter="all" onclick="setFilter('all', this)">전체</div>
+        <div class="filter-chip" data-filter="fav" onclick="setFilter('fav', this)">⭐ 즐겨찾기</div>
+        <div class="filter-chip" data-filter="done" onclick="setFilter('done', this)">✅ 완독</div>
+        <div class="filter-chip" data-filter="memo" onclick="setFilter('memo', this)">✍️ 메모</div>
+      </div>
+    </div>
+    <div class="topic-list" id="topicList"></div>
+  </aside>
+
+  <main class="content-area">
+    <section class="study-pane" id="studyPane"></section>
+
+    <aside class="right-pane" id="rightPane">
+      <div class="right-tab-bar" role="tablist">
+        <button type="button" class="right-tab-btn active" id="rightTabInsightBtn" onclick="switchRightTab('insight')">📖 통찰 원문</button>
+        <button type="button" class="right-tab-btn" id="rightTabLegacyBtn" onclick="switchRightTab('legacy')">📜 기존 내용(성구·형광펜·메모·지도)</button>
+      </div>
+
+      <div id="rightTabInsight" class="right-tab-panel">
+        <div id="insightViewerContainer"></div>
+      </div>
+
+      <div id="rightTabLegacy" class="right-tab-panel hidden">
+        <div class="panel-box">
+          <h3>
+            <span>📜 신세계역 성구 보기 (2014년 개정판)</span>
+            <button class="btn-outline" id="contextToggleBtn" style="padding:3px 8px; font-size:0.75rem;" onclick="toggleScriptureContext()" title="같은 성경 책의 앞뒤 등록 성구 문맥 함께 보기">📑 앞뒤 문맥</button>
+          </h3>
+          <div id="scriptureBox" class="scripture-display">
+            <span class="scripture-ref">성구 안내</span>
+            본문의 성구 버튼을 누르면 여기에 신세계역 본문이 즉시 표시됩니다. (성구 본문도 드래그하여 형광펜으로 표시할 수 있습니다.)
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h3>
+            <span>🖍️ 형광펜 하이라이트 목록</span>
+            <button class="btn-outline" style="padding:3px 8px; font-size:0.75rem;" onclick="clearTopicHighlights()">전체 지우기</button>
+          </h3>
+          <div id="highlightList" class="hl-list">
+            <div style="font-size:0.83rem; color:var(--text-muted);">본문이나 성구에서 원하는 구절을 드래그하면 색상별 형광펜을 칠할 수 있습니다.</div>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h3>
+            <span>✍️ 개인 묵상 및 연구 메모</span>
+            <span id="memoSavedBadge" style="font-size:0.78rem; color:#16a34a;"></span>
+          </h3>
+          <textarea id="memoInput" placeholder="이 표제어에 대한 개인 묵상, 발표 요점, 적용점을 자유롭게 기록하세요. 자동 저장됩니다."></textarea>
+        </div>
+
+        <div class="panel-box" id="mapPanel" style="display:none;">
+          <h3>🗺️ 성경 지리 및 관련 자료</h3>
+          <div id="mapContent" class="map-box"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- 드래그 시 나타나는 플로팅 형광펜 툴바 -->
+<div id="hlToolbar" class="hl-toolbar" onmousedown="event.preventDefault()">
+  <span class="hl-label">형광펜</span>
+  <button class="hl-swatch yellow" title="노랑 형광펜" onclick="applyHighlight('yellow')"></button>
+  <button class="hl-swatch green" title="초록 형광펜" onclick="applyHighlight('green')"></button>
+  <button class="hl-swatch pink" title="분홍 형광펜" onclick="applyHighlight('pink')"></button>
+  <button class="hl-swatch blue" title="하늘 형광펜" onclick="applyHighlight('blue')"></button>
+</div>
+
+<!-- 진도율 대시보드 & 묵상 복습 모달 -->
+<div class="modal-backdrop" id="reviewModalBackdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📊 연구 진도율 및 묵상·형광펜 복습</h2>
+      <button class="btn-outline" onclick="closeReviewModal()">닫기 ✕</button>
+    </div>
+    <div id="reviewDashboardStats" class="review-stat-grid"></div>
+    <div class="modal-tabs">
+      <button class="tab-btn active" id="revTabAllBtn" onclick="renderReviewList('all')">📝 메모·형광펜 전체 모아보기</button>
+      <button class="tab-btn" id="revTabMemoBtn" onclick="renderReviewList('memo')">✍️ 개인 묵상 메모만</button>
+      <button class="tab-btn" id="revTabHlBtn" onclick="renderReviewList('hl')">🖍️ 형광펜 구절만</button>
+    </div>
+    <div id="reviewListContainer" style="max-height:52vh; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- 병합/백업 모달 -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📥 데이터 병합 및 전체 백업</h2>
+      <button class="btn-outline" onclick="closeModal()">닫기 ✕</button>
+    </div>
+
+    <div class="modal-tabs">
+      <button class="tab-btn active" id="tabMergeBtn" onclick="switchTab('merge')">➕ 새 일차 JSON 병합하기</button>
+      <button class="tab-btn" id="tabBackupBtn" onclick="switchTab('backup')">💾 전체 백업 / 복원</button>
+    </div>
+
+    <div id="mergeTab">
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:10px;">
+        새 일차 JSON 데이터를 붙여넣고 <strong>기존 메모 유지하며 병합하기</strong>를 누르세요. 형제께서 기록하신 개인 메모, 형광펜 하이라이트, 즐겨찾기, 완독 체크는 덮어쓰지 않고 안전하게 유지됩니다.
+      </p>
+      <textarea id="jsonInput" style="min-height:190px; font-family:monospace; font-size:0.83rem;" placeholder='{"studies": {...}, "scriptures": {...}}'></textarea>
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button class="btn-primary" onclick="mergeJsonData()">기존 메모 유지하며 병합하기</button>
+        <button class="btn-outline" onclick="copySampleJson()">📋 JSON 형식 예시 복사</button>
+      </div>
+      <div id="mergeStatus" class="status-msg"></div>
+    </div>
+
+    <div id="backupTab" style="display:none;">
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:12px;">
+        현재 저장된 모든 연구 데이터, 성구, 개인 메모, <strong>형광펜 하이라이트</strong>, 즐겨찾기, 완독 기록을 하나의 JSON 파일로 백업하거나 복원합니다.
+      </p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <button class="btn-primary" onclick="downloadBackup()">⬇️ 전체 데이터 백업 파일 다운로드 (.json)</button>
+        <label class="btn-outline" style="cursor:pointer;">
+          ⬆️ 백업 파일 불러오기
+          <input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="restoreBackup(event)">
+        </label>
+      </div>
+      <div id="backupStatus" class="status-msg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_DATA = {
+  "studies": {
+    "가나": {
+      "day": 1,
+      "docid": "000874",
+      "par": "",
+      "map": "galilee",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "갈릴리의 가나(히브리어 카나, '갈대밭'을 뜻할 가능성 있음)는 예수께서 결혼 잔치에서 물을 최상급 포도주로 바꾸시는 첫 번째 표징을 행하신 곳이자(요한복음 2:1-11), 왕의 신하의 죽어 가던 아들을 멀리 떨어진 곳에서 말씀만으로 고쳐 주신 장소입니다(요한복음 4:46-54). 또한 열두 사도 중 한 명인 나다나엘(바돌로매)의 고향이기도 합니다(요한복음 21:2). 고고학적으로 전통적 후보지인 카프르칸나(나사렛 북동쪽 약 6.5km)보다 나사렛 북쪽 약 13km에 위치한 히르베트카나(Khirbet Qana)가 아랍어 지명 보존, 인근 습지의 갈대, 요세푸스의 기록, 1세기 추정 유물과 저수조 유적 측면에서 훨씬 유력합니다. 성경이 굳이 '갈릴리 가나'라고 명시한 이유는 아셀 지파 영토에 있던 또 다른 성읍 '카나'(여호수아 19:28)와 구분하기 위함입니다.",
+          [
+            "요한복음 2:1-11",
+            "요한복음 4:46-54",
+            "요한복음 21:2",
+            "여호수아 19:28"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "예수께서 가나에서 첫 기적을 행하신 사건은 그분이 구약에서 예언된 메시아이자 여호와께로부터 생명을 주시는 권능을 위임받으신 왕국 통치자임을 공개적으로 드러낸 출발점이었습니다(요한복음 2:11). 특히 왕의 신하가 아들의 회복 증거를 눈으로 보기 전에 먼저 예수의 말씀을 믿고 집으로 발걸음을 옮긴 모습은, 성경 전체가 강조하는 '보이지 않는 약속에 대한 믿음'(히브리서 11:1)이 어떻게 생명의 축복으로 이어지는지 보여 줍니다.",
+          [
+            "요한복음 2:11",
+            "요한복음 1:43-49",
+            "히브리서 11:1"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "요한복음 4:47-51에서 왕의 신하가 예수께 가버나움으로 '내려오셔서' 아들을 고쳐 달라고 간청하고, 이후 종들이 '내려가는' 길에 그를 만났다는 표현은 실제 지형과 정확히 일치합니다. 갈릴리 산지의 가나는 해발 고도가 높은 반면, 갈릴리 바다 북서쪽 해안의 가버나움은 해수면보다 약 206m나 낮은 저지대이며 도로 거리로 약 40km 떨어져 있습니다. 성경의 지리적 묘사는 그 시대를 직접 살았던 목격자의 정확한 기록임을 입증합니다.",
+          [
+            "요한복음 4:47-51"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "가나의 왕의 신하처럼 눈앞에 즉각적인 결과가 보이지 않을 때에도 여호와와 예수 그리스도의 약속의 말씀을 온전히 신뢰하고 행동으로 옮기기 위해 내가 더 키워야 할 믿음의 영역은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "가나안 (땅)": {
+      "day": 1,
+      "docid": "000873",
+      "par": "",
+      "map": "canaan",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "가나안 땅은 지중해 동쪽 해안에서 요르단 열곡에 이르는 전략적 요충지로, 남북 길이 약 240km, 평균 너비 약 80km의 비교적 작은 면적이지만 고산 지대, 비옥한 평야, 아열대 요르단 계곡이 공존하는 '젖과 꿀이 흐르는 땅'이었습니다(출애굽기 3:8; 민수기 13:21-27). 기원전 1473년 이스라엘이 정복하기 직전, 이 땅은 30여 개의 독립된 성읍 왕국들로 나뉘어 강력한 성벽 방어 체계를 갖추고 있었습니다(여호수아 12:7-24).",
+          [
+            "출애굽기 3:8",
+            "민수기 13:21-27",
+            "여호수아 12:7-24"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "여호와께서는 기원전 1943년 아브라함이 유프라테스 강을 건너 가나안에 들어왔을 때, 이 땅을 그의 자손에게 주겠다고 언약하셨습니다(창세기 12:5-7; 15:18-21). 그러나 여호와께서는 아모리 사람들의 죄악이 아직 가득 차기까지 400여 년을 기다리시며 공의롭게 시기를 조절하셨습니다(창세기 15:16). 가나안 땅 정복과 분배는 하느님께서 약속하신 기업을 반드시 주신다는 보증이자, 장차 온 땅이 하느님의 왕국 아래 회복될 낙원의 예표입니다(히브리서 11:8-10).",
+          [
+            "창세기 12:5-7",
+            "창세기 15:16-21",
+            "히브리서 11:8-10"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "이스라엘은 정탐꾼들의 불신앙적 보고에 동요해 여호와의 명령 없이 남쪽 호르마 방향으로 성급히 올라갔다가 패배했습니다(민수기 14:42-45). 반면 38년 뒤에는 여호와의 인도를 따라 에돔과 모압을 우회하여 요르단 동쪽의 시혼과 옥을 먼저 격파한 뒤 요르단 강을 건너 가나안을 정복했습니다(민수기 21:21-35). 하느님의 약속이라도 그분의 때와 방식을 따를 때만 승리가 보장됩니다.",
+          [
+            "민수기 14:42-45",
+            "민수기 21:21-35"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "이스라엘의 첫 번째 성급한 진입 실패와 이후의 순종적인 우회 정복을 비교해 볼 때, 여호와의 인도와 정해진 때를 기다리는 인내가 내 영적 생활에 왜 필수적입니까?",
+          []
+        ]
+      ]
+    },
+    "가나안 (함의 아들)": {
+      "day": 1,
+      "docid": "000873",
+      "par": "",
+      "map": "canaan",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "가나안은 노아의 손자이자 함의 넷째 아들입니다(창세기 10:6). 그의 후손은 시돈과 헷을 비롯하여 여부스, 아모리, 기르가스, 히위, 아르가, 신, 아르왓, 스말, 하맛 등 11개 주요 부족으로 번성하여 유프라테스 강 서쪽, 시리아에서 이집트 경계에 이르는 지중해 동부 연안 전역에 정착했습니다(창세기 10:15-19).",
+          [
+            "창세기 10:6",
+            "창세기 10:15-19"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "대홍수 이후 노아가 술에 취해 장막에 누워 있을 때 함이 아버지의 하체를 보고 밖으로 나가 형제들에게 알린 사건 직후, 노아는 영감을 받아 함이 아니라 그의 아들 가나안에게 저주를 선언했습니다(창세기 9:20-27). 이 예언적 선언은 수 세기 뒤 여호와께서 아브라함의 후손인 이스라엘 백성에게 가나안 땅을 주시고, 극도로 타락한 가나안 민족들을 정복하게 하신 역사의 예언적 배경이 되었습니다. 동시에 셈의 하느님 여호와께 돌아오는 영적 축복의 계보(아브라함 → 다윗 → 예수 그리스도)를 선명히 대조해 줍니다.",
+          [
+            "창세기 9:20-27",
+            "창세기 12:5-7"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "성경 기록이 왜 함 대신 가나안이 저주의 대상이 되었는지 구체적 이유를 일일이 밝히지 않더라도, 가나안이 아버지 함의 불경건한 성향을 그대로 물려받았거나 그 사건에 직접 연루되었음을 추론할 수 있습니다. 성경을 연구할 때 영감받은 기록이 명시하는 사실과 우리가 합리적으로 추론하는 부분을 명확히 구분하는 태도가 중요합니다.",
+          [
+            "신명기 29:29"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "성경 기록이 상세히 밝히지 않은 부분을 접할 때, 여호와의 공의와 지혜를 신뢰하며 기록된 교훈에 초점을 맞추는 균형 잡힌 연구 태도를 어떻게 유지할 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "가나안 사람들": {
+      "day": 1,
+      "docid": "000873",
+      "par": "",
+      "map": "canaan",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "가나안 사람들은 헷, 기르가스, 아모리, 브리스, 히위, 여부스 등 여러 부족의 총칭으로, 셈어 계통의 방언(후대 페니키아어 및 히브리어와 매우 가까운 언어)을 사용했습니다(이사야 19:18). 아모리 사람들은 주로 산악 지대와 요르단 동쪽에 강성한 세력을 형성했고, 헷 사람들은 아브라함 시대에 이미 헤브론에 정착해 있었습니다(창세기 23:19-20; 여호수아 11:3). 후대 그리스어 시대에는 '가나안'이라는 명칭이 지중해 북부 해안의 페니키아 지역을 가리키기도 했습니다(마태복음 15:22).",
+          [
+            "창세기 23:19-20",
+            "여호수아 11:3",
+            "신명기 7:1-6",
+            "마태복음 15:22"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "여호와께서 이스라엘에게 가나안 일곱 민족을 진멸하고 그들과 통혼하거나 계약을 맺지 말라고 엄명하신 이유는 인종적 배타성이 아니라 참숭배의 순수성을 지키기 위함이었습니다(신명기 7:1-6). 우가릿(라스 샴라) 발굴 문서가 입증하듯, 가나안의 바알과 아스도렛 숭배는 신전 매춘, 극단적 성적 타락, 심지어 어린 자녀를 불에 태워 바치는 인신 제사까지 포함하고 있었습니다(신명기 12:31). 이스라엘이 이들을 완전히 몰아내지 않았을 때, 가나안의 우상 숭배는 사사기 시대 내내 이스라엘을 영적 타락으로 끌어내리는 올무가 되었습니다(사사기 2:1-3).",
+          [
+            "신명기 12:31",
+            "사사기 2:1-3"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "가나안 민족 전체가 심판의 대상이었음에도, 여호와께서는 진실한 믿음을 나타낸 개인들을 결코 외면하지 않으셨습니다. 예리코의 기생 라합과 그 가족, 그리고 여호와의 이름을 듣고 평화 조약을 구한 기브온 주민들은 가나안 출신이었지만 이스라엘 회중 가운데 보호받고 축복을 누렸습니다(여호수아 6:25; 9:3-27). 이는 출신 배경보다 여호와께 돌이키는 개인의 믿음이 중요함을 보여 줍니다.",
+          [
+            "여호수아 6:25",
+            "여호수아 9:24-27"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "오늘날 세상의 타락한 가치관(가나안의 관습)과 타협하지 않으면서도, 라합이나 기브온 사람들처럼 진리를 찾는 모든 사람에게 열린 마음으로 좋은 소식을 전하기 위해 어떤 균형이 필요합니까?",
+          []
+        ]
+      ]
+    },
+    "가난": {
+      "day": 1,
+      "docid": "003530",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경에서 가난(히브리어 에브욘, 달, 아니 및 그리스어 프토코스)은 기본적인 의식주와 생계 수단이 결핍된 물질적 궁핍 상태를 가리키며, 문맥에 따라 영적인 필요를 자각하는 겸손한 태도('영적 필요를 느끼는 사람들', 마태복음 5:3)를 뜻하기도 합니다. 고대 사회에서는 나태함과 방탕함뿐 아니라 질병, 사고, 사별, 가뭄, 그리고 부유층의 압제와 고리대금업이 가난의 주된 원인이었습니다(잠언 6:6-11; 신명기 15:11).",
+          [
+            "잠언 6:6-11",
+            "신명기 15:11",
+            "마태복음 5:3"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "모세 율법은 고대 세계에서 유례를 찾을 수 없는 자비롭고 제도적인 빈곤 구제 장치를 마련했습니다. 추수할 때 밭 모퉁이와 떨어진 이삭을 남겨 두는 이삭줍기 법(레위기 19:9-10), 동족에게 이자를 받지 않는 무이자 대출(레위기 25:35-37), 7년마다 빚을 탕감하는 안식년 제도(신명기 15:1-2), 그리고 50년마다 조상의 토지를 원주인에게 돌려주어 영구적인 빈곤 대물림을 막은 희년 제도(레위기 25:13, 23)는 여호와의 공의와 사랑을 반영합니다. 나아가 예수 그리스도께서는 가난한 사람들에게 왕국의 좋은 소식을 선포하셨으며(마태복음 11:5), 그분의 왕국 통치 아래서는 가난과 압제가 영원히 사라질 것입니다(시편 72:12-14).",
+          [
+            "레위기 19:9-10",
+            "레위기 25:23",
+            "레위기 25:35-37",
+            "마태복음 11:5",
+            "시편 72:12-14"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "성경은 가난 자체를 미덕으로 찬양하거나 극심한 궁핍을 이상화하지 않습니다. 오히려 잠언 30:8-9에서는 '저를 가난하게도 부하게도 마십시오... 제가 가난해져서 도둑질하여 제 하느님의 이름을 욕되게 할까 두렵습니다'라고 기도하며 균형 잡힌 시각을 제시합니다. 또한 사도 바울이 디모데 전서 6:7-8, 17-19에서 권고한 대로, 기본적인 의식주에 만족하면서 '선한 일에 부유하고 기꺼이 나누어 주는' 태도가 참된 영적 부요함입니다.",
+          [
+            "잠언 30:8-9",
+            "디모데 전서 6:7-8",
+            "디모데 전서 6:17-19",
+            "야고보서 2:2-9"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "모세 율법이 가난한 사람의 존엄성을 지켜 주면서도 스스로 일해 거둘 수 있게 배려했던 방식(이삭줍기 등)에서, 오늘날 어려운 형제자매를 돕는 가장 지혜롭고 사랑 넘치는 방법은 무엇이라고 생각합니까?",
+          []
+        ]
+      ]
+    },
+    "가다라 사람들": {
+      "day": 2,
+      "docid": "001584",
+      "par": "",
+      "map": "galilee",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "가다라(오늘날 요르단 북서부의 움 카이스, Umm Qais)는 갈릴리 바다 남동쪽 끝에서 약 10km 떨어진, 야르무크 강과 요르단 계곡을 내려다보는 해발 약 360m 고지대에 위치한 데카폴리스(열 도시 연맹)의 주요 헬라화 도시였습니다. 가다라의 영토는 갈릴리 바다 동남쪽 해안선까지 넓게 뻗어 있었으며, 해안 근처에는 석회암 절벽과 암굴 무덤들이 즐비했습니다. 마태복음 8:28에서는 예수께서 이 지역에 상륙하셨을 때 '가다라 사람들의 지방'으로 기록한 반면, 마가복음 5:1과 누가복음 8:26에서는 '게라사 사람들의 지방'으로 기록했습니다. 이는 가다라가 해안 일대를 관할하던 행정 중심 도시였기에 마태가 광역 지명을 사용한 것이고, 마가와 누가는 실제 기적이 일어난 해안 마을(오늘날의 쿠르시, Kursi 부근)의 지역 명칭을 사용한 것으로 자연스럽게 조화됩니다.",
+          [
+            "마태복음 8:28-34",
+            "마가복음 5:1-20",
+            "누가복음 8:26-39"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "유대인 율법상 부정한 짐승인 돼지 약 2,000마리를 치던 이방인 지역에서 예수께서 '군단'(레기온)이라 불리는 수많은 악귀들을 쫓아내신 사건은, 창세기 3:15에 예언된 약속된 자손이 사탄과 악귀들의 세력에 대해 절대적인 통제권을 행사하신다는 증거입니다. 악귀들조차 예수를 '가장 높으신 하느님의 아들'로 부르며 정해진 심판의 때(무저갱) 이전에 괴롭히지 말아 달라고 애원한 사실은, 하느님의 왕국이 사탄의 조직을 완전히 멸할 것임을 미리 보여 줍니다.",
+          [
+            "창세기 3:15",
+            "마가복음 5:7-13"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "돼지 떼가 비탈을 내리달려 바다에 빠져 죽은 뒤, 가다라 주민들은 악귀 들렸던 사람이 온전한 정신으로 옷을 입고 앉아 있는 기적을 보고도 자기들의 물질적 손실과 두려움 때문에 예수께 그 지방을 떠나 달라고 간청했습니다(마가복음 5:15-17). 반면 고침받은 남자는 예수와 함께 배에 타려 했으나, 예수께서는 그를 집으로 돌려보내 가족과 친척들에게 여호와께서 행하신 일을 알리게 하셨습니다(마가복음 5:18-20). 이방인 지역에 최초로 남겨진 왕국 증인이 된 것입니다.",
+          [
+            "마가복음 5:15-20"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "가다라 주민들처럼 물질적 손실이나 생활의 변화에 대한 두려움 때문에 그리스도의 인도를 밀어내지 않고, 고침받은 남자처럼 내가 받은 영적 축복을 주변 사람들에게 담대히 증거하려면 어떤 태도가 필요합니까?",
+          []
+        ]
+      ]
+    },
+    "가데스, 가데스-바네아": {
+      "day": 2,
+      "docid": "002573",
+      "par": "",
+      "map": "sinai",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "가데스-바네아('거룩한 곳'을 뜻하는 가데스에 유목민 부족명 바네아가 결합된 지명)는 유다 지파의 남쪽 경계이자 네게브 광야와 시내 광야가 만나는 전략적 오아시스 거점이었습니다(민수기 34:4; 여호수아 15:3). 오늘날 브엘세바 남서쪽 약 80km 지점의 아인 카데이스(Ain Qadeis) 및 인근의 풍부한 샘물 지대인 아인 엘쿠데이라트(Ain el-Qudeirat) 일대로 비정됩니다. 이곳은 이집트에서 가나안으로 올라가는 주요 사막 교역로가 교차하는 요충지였기 때문에 이스라엘 백성이 광야 여정 중 두 차례에 걸쳐 장기간 진을 쳤던 핵심 기지였습니다.",
+          [
+            "민수기 13:26",
+            "민수기 20:1",
+            "신명기 1:19",
+            "여호수아 15:3"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "가데스-바네아는 이스라엘 민족사의 비극적 전환점이자 믿음과 불순종의 대조가 가장 극명하게 드러난 무대입니다. 출애굽 2년째(기원전 1512년) 이곳에서 파견된 12명의 정탐꾼 중 여호수아와 갈렙을 제외한 10명이 불신앙적 보고를 퍼뜨리자 백성은 여호와께 반역했고, 그 결과 출애굽 1세대가 모두 광야에서 죽기까지 38년간 방황하는 심판을 받았습니다(민수기 14:26-35; 신명기 2:14). 38년 뒤 다시 가데스에 모였을 때는 미리암이 죽어 묻혔고(민수기 20:1), 물 부족으로 원망하는 백성 앞에서 모세와 아론이 여호와의 말씀대로 바위에게 '명령'하지 않고 지팡이로 바위를 두 번 내리치며 공을 자신들에게 돌림으로써 약속의 땅에 들어가지 못하는 중대한 징계를 받았습니다(민수기 20:7-13).",
+          [
+            "민수기 14:26-35",
+            "민수기 20:7-13",
+            "신명기 2:14"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "성경에는 유다 남쪽의 가데스-바네아 외에도 갈릴리 납달리 산지의 도피성 '게데스'(여호수아 20:7) 및 오론테스 강변의 시리아 도시 가데스가 구분되어 나타납니다. 또한 모세가 가데스의 므리바 물 사건에서 범한 실수는 단순한 짜증이 아니라, 백성 앞에서 여호와의 거룩함을 나타내지 않고 기적의 근원을 흐린 심각한 월권이었습니다(시편 106:32-33). 오래 충실히 봉사한 지도자라도 한순간의 분노와 경솔함을 경계해야 함을 일깨워 줍니다.",
+          [
+            "시편 106:32-33",
+            "여호수아 20:7"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "약속의 땅 문턱인 가데스-바네아에서 불신앙 때문에 38년을 돌아가야 했던 이스라엘과, 한순간의 분노로 가나안 입성을 놓친 모세의 사례는 오늘날 끝이 가까운 시대를 사는 나에게 어떤 경각심을 줍니까?",
+          []
+        ]
+      ]
+    },
+    "가두다, 감금": {
+      "day": 2,
+      "docid": "",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "고대 근동과 로마 제국에서는 지하 물저장고(구덩이), 왕궁 내 경비대 뜰, 나무 차꼬와 쇠족쇄, 빛이 들지 않는 '내부 감옥', 그리고 군인의 감시 아래 자비로 셋집에 머무는 가택 연금 등 다양한 형태의 구금이 존재했습니다(창세기 40:15; 예레미야 37:15-16; 사도행전 16:24; 28:30). 주목할 점은 여호와께서 이스라엘에게 주신 모세 율법에는 범죄자를 장기간 감옥에 가두어 세금으로 부양하는 징역형 제도가 전혀 없었다는 사실입니다. 모세 율법하에서 구금은 판결이 내려질 때까지 피의자를 임시로 확보하는 용도로만 제한되었고(레위기 24:12; 민수기 15:34), 유죄가 확정되면 즉시 피해자에게 배상하거나 태형·도피성 격리·사형 등으로 신속히 공의를 집행했습니다.",
+          [
+            "레위기 24:12",
+            "민수기 15:34",
+            "예레미야 37:15-16",
+            "사도행전 16:24"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "성경 역사를 보면 사탄과 반대자들은 여호와의 충실한 증인들을 감옥에 가두어 그분의 목적을 막으려 했지만, 여호와께서는 오히려 그 감금 상황을 역전시켜 당신의 이름을 영광스럽게 하고 왕국 소식을 더 널리 전파하셨습니다. 요셉의 투옥은 이집트 총리가 되어 야곱의 가족을 기근에서 구원하는 발판이 되었고(창세기 39:20-23; 41:14), 빌립보 감옥에 갇힌 바울과 실라는 지진과 찬양을 통해 간수와 온 집안이 침례를 받게 했으며(사도행전 16:25-34), 바울의 로마 투옥은 '옥중 서신'(에베소서, 빌립보서, 골로새서, 빌레몬서)이 기록되고 황제 근위대 전체에 복음이 전해지는 통로가 되었습니다(빌립보서 1:12-14).",
+          [
+            "창세기 39:20-23",
+            "사도행전 16:25-34",
+            "빌립보서 1:12-14"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "예수께서는 양과 염소의 비유에서 '내가 감옥에 있을 때에 너희가 나에게 왔다'(마태복음 25:36)라고 말씀하시며, 믿음 때문에 투옥된 그리스도의 형제들을 돌보고 기억하는 행동을 곧 왕 자신에게 한 것으로 여기신다고 밝히셨습니다. 히브리서 13:3 역시 '함께 묶인 사람처럼 감옥에 있는 사람들을 기억하십시오'라고 권고합니다.",
+          [
+            "마태복음 25:36",
+            "히브리서 13:3"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "바울이 사슬에 매인 상황에서도 '하느님의 말씀은 매여 있지 않습니다'(디모데 후서 2:9)라고 확신했던 것처럼, 내가 처한 환경적 제약이나 어려움을 오히려 여호와를 증거하는 기회로 바꾸기 위해 할 수 있는 일은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "가르치는 사람, 가르침": {
+      "day": 2,
+      "docid": "",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "히브리어 '모레'(moreh, '지시하는 자·스승')와 '멜람메드'(melammedh, '훈련시키는 자'), 그리고 그리스어 '디다스칼로스'(didaskalos)는 단순히 지식을 전달하는 것을 넘어 듣는 사람의 생각과 행동 방식을 변화시키도록 체계적으로 훈련하고 본을 보이는 교육을 뜻합니다. 성경에서 가장 높으신 궁극적 스승은 창조주 여호와 자신이시며, 이사야 30:20은 그분을 '위대한 스승'으로 묘사합니다. 고대 이스라엘에서는 부모가 가정의 일차적 교사였고(신명기 6:6-7), 레위인과 제사장들이 율법을 백성에게 가르치는 공적 교육 책임을 맡았습니다(레위기 10:11; 역대기하 17:7-9).",
+          [
+            "이사야 30:20",
+            "레위기 10:11",
+            "역대기하 17:7-9"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "예수 그리스도께서는 지상 봉사 기간 내내 '선생님'(랍비)으로 불리셨으며, 그분의 가르침은 서기관들의 현학적이고 공허한 전통과 달리 '권위 있는 분처럼' 사람의 마음을 꿰뚫고 영적 자유를 주었습니다(마태복음 7:28-29; 요한복음 7:16). 예수께서는 하늘로 올라가시기 직전 모든 제자들에게 '가서 모든 민족의 사람들을 제자로 삼아... 내가 여러분에게 명령한 모든 것을 지키도록 가르치십시오'(마태복음 28:19-20)라는 대사명을 맡기셨습니다. 오늘날 전 세계에서 수행되는 성경 교육 활동은 바로 이 왕국 가르침의 성취입니다.",
+          [
+            "마태복음 7:28-29",
+            "요한복음 7:16",
+            "마태복음 28:19-20"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "예수 그리스도의 교수법에는 세 가지 탁월한 특징이 있습니다. 첫째, 듣는 사람 스스로 결론에 도달하게 이끄는 통찰력 있는 질문(예: '어떻게 생각하십니까?'), 둘째, 일상생활의 친숙한 소재(씨 뿌리기, 양 떼, 탕자, 등불)를 활용한 생생한 비유, 셋째, 자신의 독창적 의견이 아니라 언제나 '기록되어 있기를'이라며 하느님의 말씀에 권위를 두신 겸손함입니다. 또한 디모데 전서 4:16은 가르치는 사람이 먼저 '자신과 자신의 가르침에 항상 주의를 기울일 때' 자신과 듣는 사람을 모두 구원할 수 있다고 강조합니다.",
+          [
+            "디모데 전서 4:16",
+            "디모데 후서 2:2",
+            "야고보서 3:1"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "위대한 스승이신 여호와와 예수 그리스도의 교수법을 본받아, 내가 성경을 가르치거나 가족과 동료에게 진리를 설명할 때 단순한 정보 전달을 넘어 상대방의 마음과 논리에 와닿게 돕기 위해 적용할 점은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "가리아 사람 경호대": {
+      "day": 3,
+      "docid": "",
+      "par": "",
+      "map": "jerusalem",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "가리아 사람 경호대(히브리어 카리)는 소아시아(오늘날의 튀르키예) 남서부 해안 지역인 카리아(Caria) 출신으로 알려진 왕실 특수 호위 부대입니다. 고대 근동에서 카리아인들은 용맹하고 규율이 엄격한 중무장 용병으로 명성이 높았으며, 이집트와 유다 왕국 등 여러 나라의 군주들이 왕궁과 핵심 시설의 경호를 위해 고용했습니다. 유다 왕국에서는 대제사장 여호야다가 통치하던 시기(기원전 898년경)에 예루살렘 성전과 왕궁을 지키는 핵심 경호 병력으로 등장합니다(열왕기하 11:4, 19). 일부 사본에서는 다윗 시대의 '그렛 사람과 블렛 사람'과 연관지어 언급되기도 하며, 왕실의 직속 근위대로서 일반 백성이나 반란 세력의 정치적 이해관계에 흔들리지 않고 명령을 수행하는 특징이 있었습니다.",
+          [
+            "열왕기하 11:4",
+            "열왕기하 11:19",
+            "사무엘하 20:23"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "사악한 아달랴가 유다 왕족의 씨를 모두 멸절시키려 했을 때, 여호와의 성전에 6년간 숨겨져 있던 어린 여호아스를 보호하고 왕위에 올리는 일은 아브라함과 다윗에게 약속하신 메시아 계보를 보존하는 중대한 사건이었습니다(사무엘하 7:12-16). 여호와께서는 대제사장 여호야다의 지휘 아래 가리아 사람 경호대와 백부장들을 사용하셔서 다윗 왕통이 끊어지지 않게 지키셨습니다. 이처럼 이방 출신 경호대원들조차 여호와의 주권과 왕국 약속을 수호하는 도구로 쓰임받은 사실은, 역사의 주관자이신 여호와께서 어떤 위기 속에서도 약속된 자손의 혈통을 반드시 보호하신다는 성경 전체의 일관된 주제를 확증해 줍니다.",
+          [
+            "열왕기하 11:1-12",
+            "역대기하 23:1-11",
+            "사무엘하 7:16"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "열왕기하 11장을 자세히 살펴보면 여호야다는 성전 안식일 교대 시간을 치밀하게 계산하여 가리아 사람 경호대와 보위병들을 세 부대로 나누어 성전 출입구와 왕 주위를 빈틈없이 에워싸게 했습니다. 또한 성전 안에서 피를 흘리지 않도록 아달랴를 성전 경내 밖의 말 문 입구로 끌어내어 처형하게 함으로써 여호와의 집의 거룩함을 지켰습니다. 이는 영적 질서와 거룩함을 수호할 때 감정적인 충돌이 아니라 철저한 준비, 협조, 그리고 하느님의 표준에 대한 존중이 필요함을 일깨워 줍니다.",
+          [
+            "열왕기하 11:5-16"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "여호야다가 어린 왕 여호아스와 성전의 거룩함을 지키기 위해 치밀하게 조직하고 행동한 모습에서, 오늘날 회중의 평화와 순수성을 지키기 위해 내가 본받을 수 있는 태도는 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "가마": {
+      "day": 3,
+      "docid": "001580",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경에는 재질과 크기, 용도에 따라 여러 히브리어 단어가 '가마' 또는 '솥'으로 번역되어 있습니다. 대표적인 용어인 '시르'(sir)는 주로 구리나 흙으로 만든 깊고 넓은 요리용 큰 가마를 가리키며, 성막과 솔로몬 성전의 제단에서 재를 담거나 제물 고기를 삶는 기구로도 쓰였습니다(출애굽기 27:3; 열왕기상 7:45). '두드'(dudh)는 손잡이가 달린 둥근 솥을, '칼라핫'(qallachath)은 고기를 삶는 넓은 냄비를 뜻합니다. 모세 율법에서는 화목제나 속죄제 고기를 삶은 토기 가마는 깨뜨려야 했고, 구리 가마는 정결하게 문질러 닦고 물로 헹구어야 거룩한 제물이 일반 음식과 섞이지 않도록 엄격히 규정했습니다(레위기 6:28).",
+          [
+            "출애굽기 27:3",
+            "레위기 6:28",
+            "열왕기상 7:45"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "성경에서 '가마'는 단순한 조리 도구를 넘어 여호와의 심판과 정련을 나타내는 강력한 예언적 상징으로 쓰입니다. 예레미야는 북쪽에서 기울어진 '끓는 가마' 환상을 통해 바빌론이 유다에 쏟아부을 재앙을 보았고(예레미야 1:13-15), 에스겔은 반역적인 예루살렘을 녹슨 가마에 비유하여 그 안의 불결함이 심판의 불로 녹아내릴 것을 선포했습니다(에스겔 24:3-14). 반대로 스가랴의 회복 예언에서는 예루살렘의 모든 가마가 여호와께 거룩하게 바쳐질 것을 묘사하여(스가랴 14:20-21), 참숭배가 회복될 때 백성의 일상생활 전체가 하느님 보시기에 정결해질 것임을 보여 줍니다.",
+          [
+            "예레미야 1:13-15",
+            "에스겔 24:3-14",
+            "스가랴 14:20-21"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "사무엘상 2:13-14에서 엘리의 두 아들 홉니와 비느하스는 백성이 제물 고기를 가마에 삶을 때 종을 보내 세 갈래 갈고리로 제멋대로 고기를 찔러 꺼내 감으로써 여호와의 제물을 멸시했습니다. 기름을 태워 여호와께 먼저 바치기도 전에 자기 몫을 챙긴 이 행동은 직분을 사적 이익의 수단으로 삼은 심각한 불경이었습니다. 율법이 가마의 재질(토기 vs 구리)까지 세밀하게 구분해 정결을 요구한 것처럼, 여호와께 드리는 봉사는 동기와 절차 모두에서 흠이 없어야 합니다.",
+          [
+            "사무엘상 2:12-17",
+            "미가 3:1-3"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "스가랴 14:20-21에서 일상적인 조리 기구인 '가마'마저 여호와께 거룩하게 된다고 묘사한 것처럼, 나의 평범한 일상과 가정생활을 여호와께 거룩한 봉사의 연장선으로 드리기 위해 개선할 점은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "가문, 집안": {
+      "day": 3,
+      "docid": "",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "히브리어 '바이트'(bayith)와 '미쉬파하'(mishpachah), 그리스어 '오이코스'(oikos)는 물리적인 주택뿐 아니라 한 조상에서 비롯된 가족 공동체, 혈통, 왕조, 더 나아가 하인과 식솔까지 포함한 '집안'을 의미합니다. 고대 이스라엘의 사회 구조는 지파(셰베트) → 씨족/가문(미쉬파하) → 아버지의 집안(베트 아브)의 3단계로 조직되었습니다(여호수아 7:14). '아버지의 집안'은 상속 토지를 보존하고, 가난해진 친족을 되사는 '고엘'(구속자) 의무를 수행하며, 무고한 피의 보복자와 도피성 제도를 통해 가문의 생명과 공의를 지키는 법적·영적 공동체였습니다.",
+          [
+            "여호수아 7:14",
+            "레위기 25:25",
+            "신명기 25:5-10"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "성경의 구속 역사는 여호와께서 충실한 사람들의 '집안'을 통해 축복을 전달하시는 과정입니다. 여호와께서는 아브라함의 집안을 선택하셔서 땅의 모든 가족이 그 자손을 통해 축복받게 하셨고(창세기 12:3; 18:19), 다윗에게는 '영원한 집안(왕조)'을 세워 주시겠다고 약속하셨으며(사무엘하 7:11, 16), 이 약속은 예수 그리스도를 통해 영원한 하느님의 왕국 통치로 성취되었습니다. 그리스도인 시대에 이르러서는 혈통적 가문을 넘어 믿음을 통해 영적 '하느님의 집안'의 식구가 되는 길이 열렸습니다(에베소서 2:19).",
+          [
+            "창세기 18:19",
+            "사무엘하 7:11-16",
+            "에베소서 2:19"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "사도행전에서는 고넬료, 루디아, 빌립보 간수, 그리스보 등 집안의 가장이 진리를 받아들일 때 온 집안 식구가 함께 말씀을 듣고 침례를 받은 사례가 반복해서 기록되어 있습니다(사도행전 10:2; 16:15, 31-34; 18:8). 또한 초기 회중은 공공 회당이 박해로 막혔을 때 신자들의 '집안'(예: 아굴라와 브리스길라의 집, 빌레몬의 집)에 모여 숭배와 격려를 이어갔습니다(로마서 16:5; 빌레몬서 2). 여호수아가 선포한 '나와 내 집안은 여호와를 섬기겠습니다'(여호수아 24:15)라는 결단은 각 가정이 영적 요새가 되어야 함을 보여 줍니다.",
+          [
+            "여호수아 24:15",
+            "사도행전 16:31-34",
+            "디모데 전서 3:4-5"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "아브라함이 자녀들과 집안 식구들에게 여호와의 길을 지키도록 명령하여 칭찬받은 것처럼(창세기 18:19), 내 가정과 영적 가족 안에서 여호와를 섬기는 분위기를 더욱 굳건히 세우기 위해 실천할 일은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "가슴받이": {
+      "day": 3,
+      "docid": "",
+      "par": "",
+      "map": "sinai",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "가슴받이(히브리어 호셴, '판결의 가슴받이')는 이스라엘 대제사장이 성소 직무를 수행할 때 에봇 위에 착용한 가장 화려하고 신성한 성의 부속품입니다(출애굽기 28:15-30). 금실과 청색 실, 자주색 양모, 진홍색 실, 가늘게 꼰 고급 아마실로 정교하게 수놓아 짰으며, 반으로 접었을 때 가로·세로가 각각 한 뼘(약 22.2cm)인 정사각형이었습니다. 앞면에는 금테에 물린 12개의 귀한 보석(홍옥수, 황옥, 에메랄드, 터키옥, 사파이어, 벽옥, 레셈, 마노, 자수정, 감람석, 줄마노, 비취옥)이 3개씩 4줄로 박혀 있었고, 각 보석에는 이스라엘 12지파의 이름이 인장처럼 새겨져 있었습니다.",
+          [
+            "출애굽기 28:15-21",
+            "출애굽기 39:8-14",
+            "레위기 8:8"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "가슴받이는 두 가지 핵심적인 영적 실체를 예표합니다. 첫째, 대제사장 아론이 성소에 들어갈 때마다 12지파의 이름이 새겨진 가슴받이를 '심장(가슴) 위에' 지닌 것은, 더 위대한 대제사장이신 예수 그리스도께서 하늘 성소에서 영적 이스라엘과 인류를 여호와 앞에 사랑으로 품고 중보하시는 모습을 생생히 보여 줍니다(출애굽기 28:29; 히브리서 7:25; 9:24). 둘째, 가슴받이 안쪽 주머니에 넣은 '우림과 둠밈'(출애굽기 28:30)은 국가적 중대사나 사법적 판결에서 여호와의 명확한 뜻을 구하는 신성한 수단이었으며, 이는 모든 공의로운 판결의 근원이 오직 주권자 여호와께 있음을 증거합니다.",
+          [
+            "출애굽기 28:29-30",
+            "민수기 27:21",
+            "히브리서 7:25"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "가슴받이는 에봇에서 절대로 떨어지지 않도록 위쪽 두 모서리는 순금 사슬로 에봇의 멜빵 줄마노 보석에 연결하고, 아래쪽 두 모서리는 청색 끈으로 에봇 허리띠 위쪽에 단단히 묶었습니다(출애굽기 28:22-28). 대제사장이 움직일 때 가슴받이가 흔들리거나 분리되지 않게 고정한 이 세밀한 설계는, 하느님의 백성에 대한 대제사장의 중보와 공의로운 판결이 결코 흔들리거나 끊어지지 않음을 상징합니다. 또한 사도 바울이 영적 갑주에서 언급한 '의의 흉갑(가슴받이)'(에베소서 6:14)은 여호와의 의로운 표준이 그리스도인의 심장을 보호한다는 교훈으로 이어집니다.",
+          [
+            "출애굽기 28:22-28",
+            "에베소서 6:14"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "대제사장 아론이 12지파의 이름을 자신의 심장 위에 품고 여호와 앞에 나아갔던 것처럼, 대제사장 예수 그리스도께서 나를 기억하고 중보해 주신다는 사실은 오늘 나에게 어떤 확신과 위로를 줍니까?",
+          []
+        ]
+      ]
+    },
+    "가시, 가시나무": {
+      "day": 4,
+      "docid": "",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경 원어(히브리어 코츠, 다르다르, 호아흐, 나아추츠 및 그리스어 아칸타 등)에는 팔레스타인 지역에 자생하는 약 20여 종의 서로 다른 가시 식물이 정교하게 구분되어 기록되어 있습니다. 건조하고 척박한 중동 기후에서 가시 식물은 수분 증발을 막기 위해 잎이 가시로 변한 형태가 많으며, 장작불을 피우는 땔감(전도서 7:6)이나 포도원과 양 떼를 보호하는 생울타리(이사야 5:5; 미가 7:4)로도 쓰였습니다. 그러나 경작지를 방치하거나 하느님의 축복이 거두어지면 가시나무와 엉겅퀴가 순식간에 밭을 뒤덮어 농사를 황폐하게 만드는 골칫거리였습니다.",
+          [
+            "창세기 3:17-18",
+            "전도서 7:6",
+            "이사야 5:5"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "가시와 엉겅퀴는 아담의 반역 직후 땅에 내려진 저주의 첫 번째 가시적 결과물입니다(창세기 3:17-18). 에덴동산 밖에서 인간이 땀을 흘려야만 소산을 얻게 된 현실은 죄가 창조 질서에 가져온 고통과 불완전함을 상징합니다. 이후 약속된 자손 예수 그리스도께서 처형당하시기 전, 로마 군인들이 가시나무로 면류관을 엮어 그분의 머리에 씌운 사건(마태복음 27:29)은 깊은 영적 의미를 지닙니다. 아담의 죄로 말미암은 저주의 상징(가시)을 예수께서 직접 머리에 쓰시고 고난받으심으로써, 인류를 죄와 저주에서 해방하고 땅을 다시 낙원으로 회복시키실 왕권을 확증하셨기 때문입니다(이사야 55:13).",
+          [
+            "창세기 3:18",
+            "마태복음 27:29",
+            "이사야 55:13"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "예수께서는 씨 뿌리는 자의 비유에서 '가시나무 사이에 떨어진 씨'를 설명하시면서, 말씀을 듣기는 하지만 '이 세상 제도의 염려와 재물의 기만적인 힘과 그 밖의 온갖 것에 대한 욕망이 들어와 말씀을 숨 막히게 하여 열매를 맺지 못하게 된다'고 경고하셨습니다(마태복음 13:22; 마가복음 4:18-19). 가시나무는 단번에 곡식을 베어 버리지 않고 햇빛과 영양분을 서서히 빼앗아 말라 죽게 만듭니다. 또한 사도 바울이 겪은 '육체의 가시'(고린도 후서 12:7)는 그를 교만하지 않게 지켜 주고 그리스도의 능력이 머물게 하는 계기가 되었습니다.",
+          [
+            "마태복음 13:22",
+            "마가복음 4:18-19",
+            "고린도 후서 12:7-9"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "지금 내 마음의 밭에서 왕국 말씀이 풍성한 열매를 맺지 못하도록 햇빛과 양분을 서서히 빼앗고 있는 '가시나무'(세상 염려, 물질적 추구, 분주함)는 무엇이며, 이를 어떻게 뽑아낼 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "가시덤불, 불타는 가시덤불": {
+      "day": 4,
+      "docid": "",
+      "par": "",
+      "map": "sinai",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "모세가 장인 이드로의 양 떼를 치며 시내 반도의 광야 서쪽 끝 호렙 산('참하느님의 산')에 이르렀을 때, 불꽃이 가시덤불 한가운데서 타오르는데도 가시덤불이 타서 없어지지 않는 기적을 목격했습니다(출애굽기 3:1-2). 여기에 쓰인 히브리어 '세네'(seneh)는 일반적인 가시나무가 아니라 시내 광야에 자라는 특정한 가시 관목(학계에서는 주로 라즈베리/블랙베리 계열의 관목 또는 사막 가시 관목으로 비정)을 가리키는 고유한 단어이며, 성경에서는 오직 모세의 불타는 가시덤불 사건을 언급할 때만 사용됩니다(출애굽기 3:2-4; 신명기 33:16).",
+          [
+            "출애굽기 3:1-5",
+            "신명기 33:16",
+            "사도행전 7:30-35"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "불타는 가시덤불은 단순한 기적 현상이 아니라 성경 전체 구속사에서 가장 중요한 계시의 현장입니다. 여호와께서는 바로 이 가시덤불 가운데서 모세에게 자신의 고유한 이름 '여호와'의 깊은 뜻('나는 내가 되고자 하는 자가 될 것이다')을 밝혀 주셨으며, 이 이름이 '대대로 나의 기념명'이 될 것임을 선포하셨습니다(출애굽기 3:14-15). 또한 여호와께서는 이집트에서 고통받는 백성의 부르짖음을 들으셨음을 알리시고, 아브라함·이삭·야곱에게 하신 계약을 이행하여 백성을 약속의 땅으로 인도할 구출자로 모세를 임명하셨습니다.",
+          [
+            "출애굽기 3:6-15",
+            "누가복음 20:37"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "예수께서는 사두개인들에게 부활의 확실성을 논증하실 때 바로 이 '가시덤불에 관한 기록'(출애굽기 3:6)을 인용하셨습니다(누가복음 20:37-38). 이미 세상을 떠난 아브라함과 이삭과 야곱에 대해 여호와께서 '나는 그들의 하느님이다'라고 현재형으로 말씀하신 것은, 여호와 보시기에 그들이 반드시 부활할 살아 있는 자들이기 때문입니다. 또한 모세가 거룩한 땅 위에서 샌들을 벗어야 했던 사실(출애굽기 3:5)은 여호와께서 임재하시는 곳과 그분의 말씀에 나아갈 때 경외심과 겸손이 필수적임을 보여 줍니다.",
+          [
+            "출애굽기 3:5",
+            "누가복음 20:37-38"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "여호와께서 불타는 가시덤불에서 '나는 내가 되고자 하는 자가 될 것이다'라고 밝히신 이름은, 내가 감당하기 어렵다고 느끼는 영적 책임을 수행할 때 어떤 확신을 줍니까?",
+          []
+        ]
+      ]
+    },
+    "가열로, 용광로": {
+      "day": 4,
+      "docid": "004931",
+      "par": "",
+      "map": "daniel",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경에는 용도와 구조에 따라 여러 종류의 가열로와 용광로가 구별되어 있습니다. 히브리어 '키브샨'(kibhshan)은 벽돌을 굽거나 석회석을 태우는 대형 가마를 가리키며(창세기 19:28; 출애굽기 9:8), '쿠르'(kur)는 금·은·구리·철 등의 광석을 녹여 불순물을 제거하는 금속 제련용 용광로를 뜻합니다(잠언 17:3; 에스겔 22:18). 아람어 '앗툰'(attun)은 다니엘서 3장에 등장하는 바빌론의 거대한 불타는 가열로로서, 위쪽에 연료를 투입하는 입구가 있고 옆면 아래쪽에 불길을 관찰하고 재를 치우는 문이 있어 왕이 안을 들여다볼 수 있는 구조였습니다(다니엘 3:22-26).",
+          [
+            "잠언 17:3",
+            "다니엘 3:19-26",
+            "출애굽기 9:8"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "다니엘서 3장에서 느부갓네살 왕이 두라 평야에 세운 금 형상에게 절하지 않은 사드락, 메삭, 아벤느고를 평소보다 일곱 배나 더 뜨겁게 달군 가열로에 던져 넣은 사건은, 세상 제국의 강압적인 우상 숭배와 여호와에 대한 전적인 정성 사이의 우주적 쟁점을 집약적으로 보여 줍니다(다니엘 3:16-18). 여호와께서 천사를 보내셔서 불의 위력을 무력화하시고 세 히브리인을 머리카락 하나 그을리지 않게 구출하신 기적은, '여호와 외에는 이처럼 구출할 수 있는 다른 신이 없다'는 사실을 바빌론 제국 전체에 입증했습니다(다니엘 3:28-29).",
+          [
+            "다니엘 3:16-18",
+            "다니엘 3:27-29",
+            "신명기 4:20"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "성경은 이집트의 혹독한 노예 생활을 '쇠 용광로'(신명기 4:20; 열왕기상 8:51)에 비유하고, 고난을 통한 영적 연단을 '고난의 제련로'(이사야 48:10)로 묘사합니다. 제련공이 용광로 앞에서 쇳물이 맑아져 자신의 얼굴이 비칠 때까지 불의 온도를 세밀하게 조절하며 지켜보듯, 여호와께서도 충실한 종들이 감당할 수 없을 만큼 시련을 방치하지 않으시고 믿음의 순도를 높이는 과정으로 사용하십니다(잠언 17:3; 베드로 전서 1:6-7). 세 히브리인이 '그렇게 하지 않으시더라도'(다니엘 3:18)라고 고백한 조건 없는 충절은 오늘날 중립과 충절을 지키는 본이 됩니다.",
+          [
+            "이사야 48:10",
+            "베드로 전서 1:6-7"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "세 히브리인이 구출 여부에 상관없이 타협하지 않겠다고 결단한 태도(다니엘 3:17-18)를 볼 때, 내가 일상에서 겪는 작은 압력이나 시험 앞에서도 흔들림 없는 충절을 지키기 위해 다짐할 점은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "가족": {
+      "day": 4,
+      "docid": "",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "가족은 인간 사회가 형성되기 이전 에덴동산에서 창조주 여호와께서 직접 제정하신 최초의 신성한 제도입니다(창세기 1:27-28; 2:24). 히브리어 '미쉬파하'(mishpachah)와 그리스어 '파트리아'(patria)는 '아버지'(파테르)라는 어근에서 유래했으며, 사도 바울은 에베소서 3:14-15에서 '하늘과 땅에 있는 모든 가족이 그분에게서 이름을 얻는다'고 설명했습니다. 성경 시대의 가족은 남편의 사랑 넘치는 머리 직분, 아내의 지혜로운 내조와 존경, 그리고 부모의 부지런한 영적 교육과 자녀의 순종이라는 명확한 창조 질서 위에 세워졌습니다(신명기 6:6-7; 에베소서 5:22-6:4).",
+          [
+            "창세기 2:24",
+            "신명기 6:6-7",
+            "에베소서 3:14-15"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "여호와께서는 아브라함에게 '땅의 모든 가족이 너를 통해 반드시 축복을 받을 것이다'(창세기 12:3)라고 약속하심으로써, 아담의 죄로 깨어진 인류 가족을 다시 당신의 우주적 가족 안으로 회복시키실 구속 계획을 밝히셨습니다. 하늘의 영적 피조물들(천사들)과 땅의 충실한 인간들이 모두 여호와를 '아버지'로 모시는 하나의 평화로운 우주 가족으로 연합되는 것이 성경 전체의 궁극적인 목표입니다(로마서 8:20-21; 에베소서 1:9-10).",
+          [
+            "창세기 12:3",
+            "에베소서 1:9-10",
+            "로마서 8:21"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "신명기 6:6-7에서 부모에게 주어진 교육 지침은 특별한 시간에만 가르치는 것이 아니라 '집에 앉아 있을 때나 길을 걸을 때나 누울 때나 일어날 때나' 일상생활의 모든 순간을 활용해 여호와의 말씀을 자녀의 마음에 새기는 것이었습니다. 또한 예수께서는 진리를 위해 육적인 가족의 반대를 겪거나 희생한 제자들에게 '이 현 세상에서 집과 형제와 자매와 어머니와 자녀와 밭을 박해와 함께 백 배나 받고, 오는 세상에서는 영원한 생명을 얻을 것'(마가복음 10:29-30)이라고 약속하셨습니다. 회중은 믿지 않는 가족을 둔 이들에게도 따뜻한 영적 가족이 되어 줍니다.",
+          [
+            "마가복음 10:29-30",
+            "에베소서 5:25-33",
+            "디모데 전서 5:8"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "하늘과 땅의 모든 가족에게 이름을 주신 여호와 아버지를 본받아, 내 가정과 회중의 영적 가족 안에서 따뜻함, 존중, 영적 격려를 더하기 위해 오늘 실천할 수 있는 구체적인 행동은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "가죽 부대": {
+      "day": 5,
+      "docid": "",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "고대 근동에서는 도기 병 외에도 염소나 양의 가죽을 통째로 벗겨 목과 다리 부분을 단단히 묶어 만든 '가죽 부대'(히브리어 노오드, 헤메트 및 그리스어 아스코스)를 물, 우유, 기름, 포도주 저장 및 운반 용기로 널리 사용했습니다(창세기 21:14; 사무엘상 16:20; 사사기 4:19). 부대를 만들 때는 동물의 머리와 발을 자른 뒤 가죽을 뒤집어 털을 깎고, 타닌 성분으로 무두질하여 액체가 새거나 썩지 않게 방수 처리를 했습니다. 새 가죽 부대는 유연성과 신축성이 뛰어나 포도주가 발효하면서 발생하는 탄산가스의 압력을 받아 부풀어 오르더라도 터지지 않고 견딜 수 있었습니다.",
+          [
+            "창세기 21:14",
+            "사사기 4:19",
+            "사무엘상 16:20"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "예수 그리스도께서는 바리새인들과 요한의 제자들에게 유대교의 낡은 전통과 모세 율법의 형식주의를 새로운 그리스도교 가르침과 억지로 결합할 수 없음을 설명하시며 '새 포도주는 새 가죽 부대에 넣어야 한다'고 비유하셨습니다(마태복음 9:17; 누가복음 5:37-39). 새 포도주가 발효하며 팽창하면 탄력을 잃고 딱딱해진 낡은 가죽 부대는 찢어져 포도주와 부대 모두 버리게 됩니다. 이 비유는 여호와께서 그리스도를 통해 세우신 '새 계약'과 왕국 진리가, 사람의 전통에 얽매인 기존 종교 제도의 틀 안에 갇힐 수 없는 역동적이고 생명력 있는 영적 실체임을 선명하게 보여 줍니다.",
+          [
+            "마태복음 9:17",
+            "누가복음 5:37-39"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "시편 필자는 극심한 시련과 외로움 속에서 '제가 연기 속의 가죽 부대처럼 되었어도 당신의 규정을 잊지 않았습니다'(시편 119:83)라고 호소했습니다. 고대 천막 생활에서 빈 가죽 부대를 천장 서까래에 매달아 두면, 화덕에서 피어오르는 연기와 열기에 오랫동안 그을려 가죽이 검게 타고 쭈글쭈글하게 오그라들었습니다. 또한 여호수아 9:4, 13에서 기브온 주민들이 먼 곳에서 온 사절인 것처럼 위장하기 위해 '해지고 찢어져서 기운 포도주 가죽 부대'를 나귀에 싣고 온 일화는 당시 가죽 부대가 수선해 가며 오랫동안 쓰던 필수 생활용품이었음을 보여 줍니다.",
+          [
+            "시편 119:83",
+            "여호수아 9:4",
+            "여호수아 9:13"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "새 포도주를 담는 '새 가죽 부대'처럼, 여호와의 조직을 통해 주어지는 새로운 영적 이해와 조정을 유연하고 기꺼운 마음으로 받아들이기 위해 내가 버려야 할 낡은 습관이나 고정관념은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "각, 각도, 모퉁이": {
+      "day": 5,
+      "docid": "000284",
+      "par": "",
+      "map": "jerusalem",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경에서 '모퉁이' 또는 '각'(히브리어 핀나, 페아 및 그리스어 고니아)은 건물의 두 벽이 만나는 구조적 모서리, 밭의 가장자리(레위기 19:9), 도시 성벽의 방어용 망대 모퉁이(역대기하 26:9), 그리고 지구의 사방 방위('땅의 네 모퉁이', 이사야 11:12; 요한 계시록 7:1)를 가리킵니다. 고대 석조 건축에서 기초의 가장 중요한 위치에 놓이는 '모퉁잇돌'(히브리어 에벤 핀나, 그리스어 아크로고니아이오스)은 두 외벽의 직각과 수평을 정확히 맞추고 건물 전체의 하중과 결속력을 지탱하는 핵심 주춧돌이었습니다.",
+          [
+            "레위기 19:9",
+            "역대기하 26:9",
+            "요한 계시록 7:1"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "시편 118:22은 '건축자들이 버린 돌이 머릿모퉁잇돌이 되었다'고 예언했고, 예수 그리스도와 사도 베드로, 사도 바울은 이 예언이 유대 종교 지도자들에게 배척당하셨으나 여호와에 의해 부활되어 영적 성전(기름부음받은 그리스도인 회중)의 핵심 기초가 되신 예수께 성취되었음을 확증했습니다(마태복음 21:42; 사도행전 4:11; 베드로 전서 2:6-7). 에베소서 2:20-22이 설명하듯, 사도들과 예언자들의 기초 위에 세워지는 영적 집에서 예수 그리스도께서는 모든 부분을 하나로 결합하여 거룩한 성전으로 자라게 하시는 '기초 모퉁잇돌'이십니다.",
+          [
+            "시편 118:22",
+            "마태복음 21:42",
+            "에베소서 2:20-22",
+            "베드로 전서 2:6-7"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "모세 율법에서는 이스라엘 남자들에게 '수염 끝(모퉁이)을 망가뜨리거나 옆머리를 둥글게 깎지 말라'(레위기 19:27)고 명령했는데, 이는 주변 이방 민족들이 우상 숭배나 죽은 자를 애도하는 주술적 의식으로 머리와 수염의 모서리를 특이한 모양으로 깎던 풍습을 본받지 않게 하려는 보호 조치였습니다. 또한 솔로몬 성전과 에스겔 환상 성전의 제단 '네 모퉁이 뿔'(출애굽기 27:2)은 제물의 피를 발라 속죄와 보호를 상징하는 가장 신성한 지점이었습니다.",
+          [
+            "레위기 19:27",
+            "출애굽기 27:2"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "영적 성전의 '기초 모퉁잇돌'이신 예수 그리스도를 기준으로 나의 말과 행동, 회중 내 연합의 직각과 수평을 매일 점검하기 위해 실천할 수 있는 일은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "갈그미스": {
+      "day": 5,
+      "docid": "",
+      "par": "",
+      "map": "daniel",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "갈그미스(오늘날 튀르키예와 시리아 국경 지대의 제라블루스, Jerablus)는 유프라테스 강 상류 서쪽 강변에 자리 잡은 고대 근동의 핵심 요새 도시이자 무역 중심지였습니다. 이곳은 메소포타미아에서 시리아·팔레스타인과 소아시아로 이어지는 주요 도하(渡河) 지점을 장악하고 있었기 때문에, 고대 이집트, 히타이트, 아시리아, 바빌론 제국이 패권을 다툴 때마다 반드시 차지하려 했던 전략적 요충지였습니다. 기원전 8세기에 아시리아 왕 사르곤 2세에게 정복된 뒤, 아시리아 제국이 멸망해 가던 기원전 605년에는 고대 세계의 판도를 뒤바꾼 결정적 전투의 무대가 되었습니다.",
+          [
+            "이사야 10:9",
+            "예레미야 46:2"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "기원전 605년(여호야김 통치 제4년), 이집트의 파라오 느고 2세는 아시리아의 잔존 세력을 도와 신흥 강국 바빌론의 북상을 저지하려고 유프라테스 강변의 갈그미스까지 북진했습니다. 이때 유다의 선한 왕 요시야는 므깃도에서 느고의 군대를 막아서려다 치명상을 입고 전사했습니다(열왕기하 23:29; 역대기하 35:20-24). 그러나 갈그미스 전투에서 바빌론의 왕세자 느부갓네살(네부카드네자르)은 느고의 이집트 군대를 궤멸시켰고(예레미야 46:2-10), 이 승리를 기점으로 바빌론은 시리아와 팔레스타인 전역의 패권을 장악하며 여호와께서 예레미야를 통해 예고하신 '유다의 70년 황폐와 바빌론의 세계 제패' 예언을 본격적으로 성취하기 시작했습니다.",
+          [
+            "예레미야 46:2-10",
+            "역대기하 35:20-24",
+            "열왕기하 24:7"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "열왕기하 24:7은 갈그미스 패전 이후의 결과를 '이집트 왕이 다시는 자기 땅에서 나오지 못하였으니, 바빌론 왕이 이집트 급류 골짜기부터 유프라테스 강까지 이집트 왕에게 속했던 모든 것을 빼앗았기 때문이다'라고 정확히 요약합니다. 당시 유다 왕국 내에는 친이집트 파벌이 바빌론에 맞서 이집트의 군사 지원을 기대하고 있었으나, 예레미야 46장의 예언대로 이집트는 갈그미스에서 완전히 꺾여 유다를 도울 수 없게 되었습니다. 인간 강대국에 의지하지 말고 오직 여호와의 예언적 말씀을 신뢰해야 함을 역사가 증명한 사건입니다.",
+          [
+            "열왕기하 24:7",
+            "예레미야 25:8-11"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "유다 백성이 막강해 보이던 이집트를 의지하다가 갈그미스 전투 이후 큰 실망을 겪은 역사를 볼 때, 오늘날 세상의 정치적·경제적 힘보다 여호와의 왕국 약속을 전적으로 신뢰하는 태도를 어떻게 유지할 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "갈네, 갈노": {
+      "day": 6,
+      "docid": "",
+      "par": "",
+      "map": "daniel",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "갈네(Calneh)는 창세기 10:10에서 니므롯이 시날 땅에 건설한 초기 왕국의 네 주요 도시(바벨, 에렉, 악갓, 갈네) 가운데 하나로 언급됩니다. 또한 아모스 6:2에서는 유다와 이스라엘의 자만한 지도자들에게 경고를 주실 때 하맛 및 가드와 함께 등장하며, 이사야 10:9에서는 아시리아 왕 산헤립(센나케립)이 정복한 북부 시리아의 요새 도시 '갈노'(Calno)라는 이름으로 나타납니다. 학계에서는 시날 땅(메소포타미아 남부)의 고대 도시 니푸르(Nippur)와 북부 시리아 오론테스 강 근처의 쿨라니(Kullani)를 각각 별개의 도시로 보기도 하고, 후대에 아시리아 제국에 병합된 동일 계통의 지명으로 설명하기도 합니다.",
+          [
+            "창세기 10:10",
+            "이사야 10:9",
+            "아모스 6:2"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "니므롯이 '여호와를 대적하는 위력 있는 사냥꾼'으로서 바벨과 갈네 같은 도시 국가들을 세워 인간의 권력과 집단주의를 과시하려 했던 시도는(창세기 10:8-10), 하느님의 주권에 반역한 세상 통치 체제의 출발점이었습니다. 수 세기 후 아모스 예언자 시대에 이스라엘과 유다의 지도자들은 시온과 사마리아의 견고한 요새를 의지하며 안전하다고 착각했지만, 여호와께서는 한때 번영했던 '갈네로 건너가 보아라'고 말씀하시며 하느님의 보호를 떠난 어떤 인간 요새도 심판을 막을 수 없음을 경고하셨습니다(아모스 6:1-2).",
+          [
+            "창세기 10:8-10",
+            "아모스 6:1-2"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "이사야 10:9에서 아시리아 왕은 '갈노가 갈그미스처럼 되지 않았느냐?'라고 뽐내며 자기 군사력으로 그 도시들을 정복했다고 자랑했습니다. 그러나 여호와께서는 이사야 10:12, 15에서 아시리아가 단지 불충실한 백성을 징계하기 위해 잠시 사용하신 '막대기'와 '도끼'에 불과하며, 그들이 오만해질 때 똑같이 심판받게 될 것임을 분명히 밝히셨습니다. 세상의 강대국이나 물질적 안전장치가 아무리 견고해 보여도 진정한 안전은 오직 여호와께 순종하는 데 있습니다.",
+          [
+            "이사야 10:12",
+            "이사야 10:15"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "아모스 시대의 이스라엘 지도자들처럼 눈에 보이는 안락함이나 세상적 기반을 의지하여 영적 경각심을 늦추지 않기 위해, 오늘 내가 점검해야 할 생활 영역은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "갈대, 골풀": {
+      "day": 6,
+      "docid": "",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "팔레스타인의 습지와 나일 강변, 요르단 계곡에는 키가 크고 속이 빈 줄기를 가진 다양한 갈대류(히브리어 카네, 아감, 고메 및 그리스어 칼라모스)가 자생했습니다. 고대 근동에서 갈대는 단순한 야생 식물이 아니라 다목적 생활 도구였습니다. 굵고 단단한 줄기는 지팡이(열왕기하 18:21)나 건물과 토지를 재는 측량 장대(에스겔 40:3; 요한 계시록 11:1)로 쓰였고, 가늘게 깎아 끝을 가른 갈대는 파피루스나 양피지에 글을 쓰는 '갈대 펜'(시편 45:1; 요한 셋째서 13)으로 활용되었으며, 속이 빈 줄기는 피리 같은 관악기를 만드는 데도 쓰였습니다.",
+          [
+            "열왕기하 18:21",
+            "시편 45:1",
+            "에스겔 40:3",
+            "요한 셋째서 13"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "성경은 갈대의 물리적 특성을 통해 여호와의 성품과 메시아의 사명을 생생하게 묘사합니다. 이사야 42:3은 여호와의 종 예수 그리스도께서 '상한 갈대를 부러뜨리지 않으시고 희미해져 가는 등불 심지를 끄지 않으실 것'이라고 예언했습니다(마태복음 12:20). 바람에 쉽게 꺾이고 상처 입은 갈대처럼 지치고 억눌린 겸손한 사람들을 예수께서 꺾어 버리지 않으시고 부드럽게 감싸 일으켜 주신다는 약속입니다. 반대로 예수께서 처형당하시기 전 로마 군인들이 그분의 오른손에 갈대를 왕홀처럼 쥐여 주고 그 갈대로 머리를 때린 사건(마태복음 27:29-30)은, 그분이 겸손히 모욕을 감내하심으로써 참된 왕권을 확증하신 장면을 보여 줍니다.",
+          [
+            "이사야 42:3",
+            "마태복음 12:20",
+            "마태복음 27:29-30"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "아시리아의 랍사게가 히스기야 왕과 유다 백성을 조롱할 때 이집트를 '부러진 갈대 지팡이'에 비유했습니다(열왕기하 18:21; 이사야 36:6). 마른 갈대 지팡이는 겉보기엔 지탱해 줄 것 같지만, 체중을 싣고 기대는 순간 부러지면서 날카로운 파편이 손바닥을 찔러 깊은 상처를 입힙니다. 또한 예수께서 침례자 요한을 가리켜 '바람에 흔들리는 갈대를 보려고 광야에 나갔습니까?'(마태복음 11:7)라고 물으신 말씀은, 요한이 여론이나 권력자의 눈치를 보며 이리저리 흔들리는 갈대 같은 사람이 아니라 굳건한 원칙을 지킨 예언자였음을 강조합니다.",
+          [
+            "마태복음 11:7",
+            "요한 계시록 11:1"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "'상한 갈대를 부러뜨리지 않으시는' 예수 그리스도의 온유함을 본받아, 낙심하거나 연약해진 형제자매를 대할 때 내가 더 세심하게 말하고 행동할 수 있는 방법은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "갈라디아 사람들에게 보낸 편지": {
+      "day": 6,
+      "docid": "001592",
+      "par": "",
+      "map": "mediterranean",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "사도 바울이 기원 50~52년경(제2차 선교 여행 중 고린도에 머물 때 또는 시리아 안티오크에서) 소아시아 중앙의 로마 속주 갈라디아 회중들(피시디아 안티오크, 이코니온, 리스트라, 더베 등)에게 보낸 영감받은 편지입니다(갈라디아서 1:1-2). 바울이 1차 선교 여행 때(사도행전 13~14장) 목숨을 걸고 세운 이 회중들에 '유대주의자' 거짓 교사들이 침투하여, 구원받으려면 그리스도에 대한 믿음 외에 모세 율법의 할례와 절기를 지켜야 한다고 주장하며 바울의 사도직 권위까지 깎아내렸습니다. 이에 바울은 대필자를 쓰지 않고 직접 '큰 글자'로 친필 서명까지 남기며(갈라디아서 6:11) 단호하고 열정적인 논증으로 복음의 순수성을 수호했습니다.",
+          [
+            "갈라디아서 1:1-2",
+            "갈라디아서 1:6-9",
+            "갈라디아서 6:11"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "갈라디아서는 '사람이 의롭다고 선언되는 것은 율법의 행위가 아니라 오직 예수 그리스도에 대한 믿음을 통해서'라는 그리스도교 핵심 교리를 가장 명쾌하게 변호합니다(갈라디아서 2:16). 바울은 모세 율법이 아브라함의 약속이 맺어진 지 430년 뒤에 도입된 임시 '후견인(가정교사)'이었으며, 그리스도께서 오신 이상 더 이상 율법의 종살이 아래 있지 않고 믿음을 통해 아브라함의 영적 자손이자 자유로운 하느님의 아들이 되었음을 논증합니다(갈라디아서 3:17, 24-29; 5:1). 이는 예루살렘 통치체가 내린 할례 문제 결정(사도행전 15장)과 완벽히 조화되며, 율법의 행위주의에서 해방된 영적 자유의 헌장 역할을 합니다.",
+          [
+            "갈라디아서 2:16",
+            "갈라디아서 3:24-29",
+            "갈라디아서 5:1"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "갈라디아서 5:19-23은 '육체의 일'(음행, 더러움, 방종, 우상 숭배, 영매술, 적의, 분쟁, 질투, 격분 등)과 대조하여, 하느님의 성령이 그리스도인 안에 맺게 하는 아홉 가지 아름다운 특성인 '영의 열매'(사랑, 기쁨, 평화, 오래 참음, 친절, 선함, 믿음, 온화, 자제)를 체계적으로 제시합니다. 특히 주목할 점은 육체의 일은 복수형('일들')인 반면, 영의 열매는 단수형('열매')으로 기록되어 있다는 사실입니다. 이는 성령의 인도를 받는 그리스도인이라면 특정 덕목 하나만 골라 맺는 것이 아니라 아홉 가지 특성이 하나의 조화로운 성품으로 함께 자라나야 함을 일깨워 줍니다.",
+          [
+            "갈라디아서 5:19-23",
+            "갈라디아서 6:7-9"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "갈라디아서 5:22-23에 기록된 '영의 열매' 아홉 가지 특성 가운데, 최근 가정과 회중 생활에서 내가 의식적으로 더 가꾸고 발휘해야 할 한 가지는 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "갈리오": {
+      "day": 6,
+      "docid": "",
+      "par": "",
+      "map": "mediterranean",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "루키우스 유니우스 갈리오 안나이아누스(Lucius Junius Gallio Annaeanus)는 유명한 로마 스토아 철학자 세네카의 친형으로, 클라우디우스 황제 통치 시기인 기원 51~52년경 로마 원로원 직할 속주 아카이아(그리스 남부)의 총독으로 부임했습니다(사도행전 18:12). 그리스 델포이(Delphi)에서 발견된 클라우디우스 황제의 칙령 비문('갈리오 비문')은 갈리오가 기원 51년 여름부터 52년 여름까지 1년간 아카이아 총독으로 재임했음을 고고학적으로 확증해 줍니다. 이 연대 표지는 사도 바울이 고린도에서 1년 6개월간 봉사한 시기(기원 50년 가을~52년 봄)를 정확히 산출할 수 있게 해 주는 사도행전 연대학의 핵심 기준점입니다.",
+          [
+            "사도행전 18:11-12",
+            "사도행전 18:14-17"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "고린도의 유대인들이 합심하여 바울을 붙잡아 갈리오의 재판석(베마) 앞으로 끌고 가서 '이 사람이 율법을 어기면서 하느님을 숭배하도록 사람들을 설득하고 있습니다'라고 고소했을 때(사도행전 18:12-13), 바울이 입을 열어 변호하기도 전에 갈리오는 이 사건을 즉각 기각했습니다. 갈리오는 로마 시민에 대한 중범죄나 악행이 아니라 유대 종교 내부의 말과 명칭과 율법에 관한 논쟁에는 로마 법정이 개입할 권한이 없다고 선언했습니다(사도행전 18:14-15). 이 판결은 고린도와 아카이아 전역에서 왕국 전파 활동이 로마 제국법에 위배되지 않는 합법적 활동임을 공식 인정받는 선례가 되었고, 예수께서 환상 중에 바울에게 '아무도 너를 공격하여 해치지 못할 것이다'라고 하신 약속(사도행전 18:9-10)이 성취되는 통로가 되었습니다.",
+          [
+            "사도행전 18:9-10",
+            "사도행전 18:12-16"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "재판이 기각되자 분노한 무리가 회당 주임 소스데네를 붙잡아 재판석 앞에서 때렸는데도 '갈리오는 이 일에 전혀 상관하지 않았습니다'(사도행전 18:17). 세속 역사가 세네카는 동생 갈리오를 두고 '아첨을 혐오하고 온화하며 누구에게나 사랑받는 성품'이라고 평했지만, 영적인 면에서 갈리오는 진리에 무관심한 냉담한 세속 관리의 전형이었습니다. 그럼에도 주권자 여호와께서는 갈리오 같은 로마 관리의 법적 판단마저 사용하셔서 초기 그리스도인 회중을 보호하고 좋은 소식이 전파될 법적 울타리를 마련하셨습니다.",
+          [
+            "사도행전 18:17",
+            "빌립보서 1:7"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "바울이 스스로 변론하기도 전에 여호와께서 갈리오의 판결을 통해 상황을 해결하신 기록을 보며, 오늘날 좋은 소식을 변호하고 법적으로 확립하는 일에서 여호와의 인도를 신뢰하는 태도를 어떻게 나타낼 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "갈릴리": {
+      "day": 7,
+      "docid": "001598",
+      "par": "",
+      "map": "galilee",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "갈릴리(히브리어 갈릴, '원·구역'을 뜻하는 '하-갈릴'에서 유래)는 약속의 땅 최북단 산악 및 구릉 지대로, 아셀·납달리·스불론·잇사갈 지파의 기업이 자리 잡았던 비옥한 지역입니다(여호수아 20:7; 이사야 9:1). 남북 길이 약 97km, 동서 너비 약 48km 규모이며, 기후가 온화하고 비가 풍부해 밀과 보리, 올리브, 무화과, 포도 농사가 매우 잘되었습니다. 솔로몬 왕은 성전 건축 자재와 금을 공급해 준 티레 왕 히람에게 갈릴리 땅의 20개 도시를 주었으나, 히람은 그 도시들을 마음에 들어 하지 않아 '가불 땅'이라고 불렀습니다(열왕기상 9:11-13). 기원전 8세기에 아시리아 왕 티글랏-필레세르 3세가 갈릴리 주민들을 유배 보내고 이방 민족들을 이주시킨 이후(열왕기하 15:29), 유다 지역에 비해 이방인의 비율이 높아져 예언서에서는 '이방 사람들의 갈릴리'라고 불렸습니다.",
+          [
+            "여호수아 20:7",
+            "열왕기상 9:11-13",
+            "열왕기하 15:29",
+            "이사야 9:1-2"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "예루살렘의 바리새인들과 수제사장들은 '갈릴리에서는 어떤 예언자도 일어나지 않는다는 것을 살펴보시오'(요한복음 7:52)라며 갈릴리 출신들을 멸시했지만, 바로 그 편견이 이사야 9:1-2의 메시아 예언이 성취되는 무대가 되었습니다. 마태복음 4:13-16이 확증하듯, 예수 그리스도께서 나사렛에서 자라시고 가버나움을 거점으로 갈릴리 전역에서 왕국을 전파하신 일은 '어둠 속에 앉아 있던 백성이 큰 빛을 보았다'는 예언의 정확한 성취였습니다. 또한 열한 명의 충실한 사도들 역시 모두 갈릴리 출신이었습니다(사도행전 1:11; 2:7).",
+          [
+            "마태복음 4:13-16",
+            "요한복음 7:52",
+            "사도행전 2:7"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "갈릴리 사람들의 특유한 북부 아람어 억양은 예루살렘 사람들에게 즉시 구별되었습니다. 예수께서 체포되신 밤 대제사장의 뜰에서 베드로가 세 번째로 부인할 때, 곁에 서 있던 사람들이 '확실히 당신도 그들과 한패요. 사실 당신의 말투가 당신을 드러내고 있소'(마태복음 26:73)라고 알아본 것도 바로 이 갈릴리 억양 때문이었습니다. 외모나 출신 지역, 말투를 기준으로 사람을 평가한 유대 종교 지도자들과 달리, 여호와와 예수께서는 겸손하고 진리를 갈망하는 갈릴리 어부들과 평범한 백성을 왕국 봉사의 기둥으로 들어 쓰셨습니다.",
+          [
+            "마태복음 26:73",
+            "고린도 전서 1:26-29"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "예루살렘 지도자들처럼 출신 배경이나 학식, 겉모습을 보고 다른 사람을 미리 판단하는 편견을 경계하고, 여호와께서 보시는 '마음의 중심'을 바라보기 위해 오늘 내가 실천할 점은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "갈릴리 바다": {
+      "day": 7,
+      "docid": "001599",
+      "par": "",
+      "map": "galilee",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "갈릴리 바다는 요르단 열곡 북부에 위치한 하프 모양의 담수호로, 구약 성경에서는 '긴네렛 바다'(민수기 34:11), 신약 성경에서는 '게네사렛 호수'(누가복음 5:1) 또는 로마 황제 티베리우스의 이름을 딴 '티베리아스 바다'(요한복음 6:1; 21:1)로도 불립니다. 남북 길이 약 21km, 동서 최대 너비 약 12km, 수면 높이가 지중해 해수면보다 약 209m나 낮은 지구상에서 가장 낮은 담수호입니다. 호수 북쪽에는 만년설이 덮인 해발 2,814m의 헤르몬 산이 솟아 있고, 주변은 가파른 석회암 산과 협곡으로 둘러싸여 있어 차가운 산바람이 협곡을 타고 급강하하면서 호수 수면에 순식간에 격렬한 돌풍을 일으키는 지형적 특성을 지니고 있습니다.",
+          [
+            "민수기 34:11",
+            "누가복음 5:1",
+            "요한복음 6:1",
+            "요한복음 21:1"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "갈릴리 바다와 그 주변 해변은 예수 그리스도의 지상 봉사에서 가장 많은 기적과 가르침이 베풀어진 무대였습니다. 예수께서는 이곳에서 베드로·안드레·야고보·요한을 '사람 낚는 어부'로 부르셨고(마태복음 4:18-22), 거친 광풍을 말씀 한마디로 잠잠하게 하셨으며(마가복음 4:37-41), 물 위를 걸으셨고(마태복음 14:25-33), 두 차례에 걸쳐 수천 명을 빵과 물고기로 먹이셨으며, 부활하신 후에도 해변에서 제자들에게 나타나 베드로에게 '내 어린양들을 먹이십시오'라는 목양 사명을 맡기셨습니다(요한복음 21:15-17). 이 기적들은 장차 그리스도의 왕국 통치 아래 자연계와 인류 사회가 누릴 평화와 풍요를 미리 보여 줍니다.",
+          [
+            "마태복음 4:18-22",
+            "마가복음 4:37-41",
+            "마태복음 14:25-33",
+            "요한복음 21:15-17"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "예수께서 갈릴리 바다의 폭풍을 꾸짖으셨을 때 '바람이 그치고 아주 고요해졌다'(마가복음 4:39)는 기록은 자연 법칙을 초월한 기적의 정확성을 보여 줍니다. 일반적인 자연 현상에서는 강풍이 멎더라도 호수의 큰 너울과 파도가 잔잔해지기까지 수 시간이 걸리지만, 예수께서 명하시자 바람과 파도가 동시에 즉각 고요해졌습니다. 그래서 평생을 갈릴리 바다에서 잔뼈가 굵은 어부 제자들조차 '이분이 도대체 누구시기에 바람과 바다까지도 복종하는가?'(마가복음 4:41)라며 경외감에 사로잡혔습니다.",
+          [
+            "마가복음 4:39-41",
+            "시편 89:9"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "갈릴리 바다의 갑작스러운 폭풍처럼 예기치 못한 시련이 닥칠 때, 두려움에 압도되지 않고 예수 그리스도의 능력과 돌보심을 신뢰하며 평온을 유지하려면 무엇을 기억해야 합니까?",
+          []
+        ]
+      ]
+    },
+    "갈멜": {
+      "day": 7,
+      "docid": "000892",
+      "par": "",
+      "map": "canaan",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "갈멜(히브리어 카르멜, '과수원·비옥한 정원'이라는 뜻)은 지중해 연안의 하이파 만에서 남동쪽으로 약 48km 뻗어 내려가는 석회암 산맥(최고 해발 546m)을 가리킵니다(여호수아 19:26). 지중해에서 불어오는 습한 해풍을 직접 받아 밤마다 이슬이 풍부하게 내렸기 때문에 산기슭에는 포도원, 올리브 과수원, 참나무 숲, 향기로운 야생화가 울창하게 우거져 성경에서 풍요와 아름다움의 상징으로 자주 인용되었습니다(이사야 35:2; 솔로몬의 노래 7:5). 한편, 유다 남부 헤브론 남쪽 산간 지방에도 갈렙의 후손 나발이 양 떼를 치던 또 다른 성읍 '갈멜'이 있었습니다(사무엘상 25:2).",
+          [
+            "여호수아 19:26",
+            "이사야 35:2",
+            "솔로몬의 노래 7:5",
+            "사무엘상 25:2"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "갈멜 산은 북왕국 이스라엘의 아합 왕과 이세벨 시대에 참하느님 여호와와 거짓 신 바알 사이에 벌어진 역사적인 영적 대결의 현장입니다(열왕기상 18:19-40). 3년 반의 극심한 가뭄 끝에 예언자 엘리야는 갈멜 산에 온 이스라엘과 바알 예언자 450명을 불러 모아 '여호와가 참하느님이시면 그분을 따르고, 바알이 참하느님이시면 그를 따르십시오'라고 결단을 촉구했습니다(열왕기상 18:21). 바알의 제단에는 아무 응답이 없었으나, 엘리야가 무너진 여호와의 제단을 수축하고 도랑에 물까지 가득 부은 뒤 기도하자 하늘에서 여호와의 불이 내려와 제물과 나무와 돌과 흙과 도랑의 물까지 핥아 버렸습니다. 이 사건은 오직 여호와만이 비와 풍요와 생명을 주관하시는 유일한 참하느님이심을 온 백성 앞에 확증했습니다.",
+          [
+            "열왕기상 18:21",
+            "열왕기상 18:36-39",
+            "야고보서 5:17-18"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "엘리야가 갈멜 산에서 바알의 선지자들을 물리친 직후, 산꼭대기에서 무릎 사이에 얼굴을 넣고 여호와께 비를 간구하면서 사환에게 일곱 번이나 바다 쪽을 바라보라고 보낸 장면(열왕기상 18:42-45)은 기도와 인내의 모범을 보여 줍니다. 일곱 번째에 지중해에서 올라오는 '사람의 손바닥만 한 작은 구름' 하나를 보자마자 엘리야는 이미 폭우가 쏟아질 것을 확신하고 아합 왕에게 마차를 타고 내려가라고 전했습니다. 여호와의 약속이 이루어질 작은 조짐만 보고도 온전히 신뢰한 믿음의 태도입니다.",
+          [
+            "열왕기상 18:42-45"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "엘리야가 이스라엘 백성에게 '언제까지 두 다른 의견 사이에서 머뭇거릴 것입니까?'라고 물었던 것처럼(열왕기상 18:21), 오늘날 여호와께 전적인 정성을 드리는 일에서 내가 더 단호하게 결단해야 할 부분은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "감송": {
+      "day": 7,
+      "docid": "004209",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "감송(히브리어 네르드, 그리스어 나르도스)은 인도 히말라야 산맥의 고산 지대(해발 3,000~5,000m)에서 자생하는 다년생 초본식물(학명 Nardostachys jatamansi)의 뿌리와 줄기에서 추출한 최고급 방향유(향유)입니다. 고대 근동에서는 멀리 인도에서 대상 무역로를 거쳐 수입해야 했기 때문에 붉은빛을 띤 진하고 향기로운 '순수한 감송' 향유는 왕족이나 부유층만 소유할 수 있는 매우 값비싼 사치품이었습니다. 향기가 날아가지 않도록 납석(알라바스터) 병에 담아 밀봉해 보관했습니다(솔로몬의 노래 1:12; 4:13-14).",
+          [
+            "솔로몬의 노래 1:12",
+            "솔로몬의 노래 4:13-14",
+            "마가복음 14:3"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "유월절 엿새 전 베다니의 나병 환자 시몬의 집에서 식사하실 때, 나사로의 누이 마리아가 '순수한 감송 향유 한 리트라(약 327g)'가 담긴 옥합(납석 병)을 깨뜨려 예수의 머리와 발에 붓고 자기 머리카락으로 그분의 발을 닦아 드린 사건(마가복음 14:3-9; 요한복음 12:1-8)은 복음서 전체에서 가장 감동적인 헌신의 기록 중 하나입니다. 당시 가룟 유다가 그 향유의 가치를 '300데나리온'(일반 노동자의 꼬박 1년 치 품삯)이라고 평가하며 낭비라고 비난했을 때, 예수께서는 마리아를 변호하시며 '그는 내 장사를 위해 내 몸에 향유를 붓는 일을 미리 한 것입니다... 온 세상 어디서든지 이 좋은 소식이 전해지는 곳에서는 이 여자가 한 일도 전해져 이 여자를 기억하게 될 것입니다'라고 선언하셨습니다.",
+          [
+            "마가복음 14:3-9",
+            "요한복음 12:1-8"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "마가복음 14:3에서 마리아가 옥합을 '깨뜨렸다'는 표현은 병의 목 부분을 부러뜨려 아낌없이 전부를 쏟아부었음을 나타냅니다. 마리아는 미래를 대비해 모아 두었을 가장 값진 재산을 계산기 두드리지 않고 예수께 온전히 드렸습니다. 여호와와 예수 그리스도께 드리는 참된 정성은 남는 것을 떼어 드리는 것이 아니라, 우리가 가진 가장 귀한 시간과 힘과 정성을 아낌없이 드릴 때 향기로운 제물로 받아들여집니다.",
+          [
+            "마태복음 26:6-13"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "마리아가 가장 값진 '순수한 감송'을 아낌없이 쏟아부어 예수의 마음을 기쁘시게 한 것처럼, 오늘 내가 여호와와 그분의 왕국을 위해 아낌없이 드릴 수 있는 가장 귀한 것은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "감옥": {
+      "day": 8,
+      "docid": "003557",
+      "par": "",
+      "map": "mediterranean",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경 시대의 감옥(히브리어 베트 하-소하르, 베트 하-켈레 및 그리스어 퓔라케, 데스모테리온)은 주로 왕궁이나 성채 내부의 지하 구덩이(물저장고), 경비대 뜰, 또는 로마 식민 도시의 어둡고 습한 석조 독방('내부 감옥') 형태로 운영되었습니다(창세기 40:3, 15; 예레미야 38:6; 사도행전 16:24). 수감자들은 종종 나무 차꼬나 쇠사슬에 묶여 열악한 환경에 놓였으며, 로마법하에서도 미결수나 가택 연금 수감자는 외부의 가족이나 동료들이 음식과 생필품을 날라다 주어야 연명할 수 있었습니다(사도행전 24:23; 빌레몬서 13).",
+          [
+            "창세기 40:3",
+            "예레미야 38:6",
+            "사도행전 24:23"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "이사야 42:7과 61:1은 메시아 예수 그리스도께서 '감옥에 있는 사람들을 어둠에서 이끌어 내고, 포로들에게 자유를 선포하시기 위해' 보내심을 받으실 것이라고 예언했습니다(누가복음 4:18). 이는 문자적인 형무소 탈옥이 아니라 죄와 죽음, 거짓 종교와 사탄의 영적 속박이라는 보이지 않는 감옥에 갇힌 인류에게 진리를 통한 참된 자유를 주시는 구원 사역을 가리킵니다(요한복음 8:32). 동시에 사탄은 마지막 날 동안 충실한 그리스도인들을 '감옥에 던져 넣어' 시험하려 하지만(요한 계시록 2:10), 죽음에 이르기까지 충실한 자들은 생명의 면류관을 받게 됩니다.",
+          [
+            "이사야 42:7",
+            "누가복음 4:18",
+            "요한복음 8:32",
+            "요한 계시록 2:10"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "베드로 전서 3:19에서 부활되신 예수께서 '감옥에 있는 영들에게 가셔서 전파하셨다'는 말씀은, 노아 시대에 불순종하여 인간 여자와 결혼했다가 타르타로스(깊은 영적 감금 상태)에 갇힌 타락한 천사들에게 여호와의 의로운 심판이 확정되었음을 선포하신 사건을 가리킵니다(베드로 후서 2:4; 유다서 6). 이처럼 영적 피조물에게도 반역의 결과가 엄정히 집행된다는 사실은 여호와의 공의가 우주 전체에 예외 없이 적용됨을 보여 줍니다.",
+          [
+            "베드로 전서 3:19-20",
+            "베드로 후서 2:4",
+            "유다서 6"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "오늘날에도 신앙 때문에 부당하게 수감되어 있는 전 세계의 형제자매들을 위해 기도하고 기억하는 일(히브리서 13:3)을 내 매일의 기도 목록에 어떻게 포함시킬 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "감투": {
+      "day": 8,
+      "docid": "001944",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경에서 감투(히브리어 파르, 차니프 및 그리스어 티아라, 키다리스 등)는 머리에 쓰는 관, 터번, 두건, 또는 대제사장과 제사장들이 성소 직무를 수행할 때 착용한 거룩한 머리쓰개를 가리킵니다(출애굽기 28:4, 37-40; 스가랴 3:5). 일반 제사장들의 머리쓰개(미그바아)는 고운 아마포로 둥글고 높게 감아 만든 모자 형태였으며, 대제사장의 터번(미츠네페트) 앞면에는 '거룩함은 여호와께 속해 있다'라는 글귀가 새겨진 순금 패가 청색 끈으로 매어 있었습니다(출애굽기 28:36-37).",
+          [
+            "출애굽기 28:36-40",
+            "스가랴 3:5"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "머리쓰개와 감투는 성경에서 존귀와 권위, 그리고 여호와 앞에서의 겸손한 복종을 상징합니다. 에스겔 21:26에서 여호와께서 유다의 불충실한 마지막 왕 시드기야에게 '터번(감투)을 벗고 왕관을 내려놓아라... 법적 권리를 가진 분이 오실 때까지 결코 아무것도 이전 같지 않을 것이다'라고 선포하신 말씀은, 다윗 왕조의 지상 통치가 중단되었다가 메시아 예수 그리스도께서 하늘 왕권을 받으실 때까지 기다려야 함을 예언했습니다. 또한 그리스도인 회중에서는 여자가 기도하거나 예언할 때 머리에 쓰는 것(고린도 전서 11:3-10)을 통해 여호와께서 세우신 머리 직분의 질서에 대한 자발적 존중을 나타냅니다.",
+          [
+            "에스겔 21:26-27",
+            "고린도 전서 11:3-10"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "이사야 3:18-23은 예루살렘의 거만한 딸들이 사치와 허영에 빠져 착용하던 장신구 목록 가운데 하나로 '감투(머리쓰개)'를 언급합니다. 또한 에스겔 24:17, 23에서는 여호와께서 에스겔에게 아내의 죽음을 애도할 때에도 머리에 감투(터번)를 그대로 쓰고 슬픔의 표시를 하지 말라고 명하셨는데, 이는 예루살렘 멸망의 충격이 너무 커서 백성이 정상적인 애도 의식조차 치를 수 없게 될 것임을 예언적으로 보여 준 행동이었습니다.",
+          [
+            "이사야 3:20",
+            "에스겔 24:17"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "대제사장의 터번 앞면에 새겨진 '거룩함은 여호와께 속해 있다'는 표지처럼, 나의 생각과 말과 행동 전체가 여호와께 거룩하게 구별되어 있음을 어떻게 나타낼 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "갓": {
+      "day": 8,
+      "docid": "001583",
+      "par": "",
+      "map": "canaan",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "갓('행운' 또는 '무리'라는 뜻)은 야곱이 레아의 여종 실바를 통해 얻은 일곱째 아들이며, 이스라엘 12지파 중 갓 지파의 시조입니다(창세기 30:10-11). 갓 지파는 가축 떼가 매우 많았기 때문에 르우벤 지파 및 므낫세 반 지파와 함께 요르단 강 동쪽의 비옥한 길르앗 고원 지대를 기업으로 요청하여 받았습니다(민수기 32:1-5, 33). 이들의 영토는 아르논 급류 골짜기 북쪽에서 얍복 급류 골짜기를 거쳐 갈릴리 바다 남쪽 끝까지 이어지는 목초지와 산림 지대였으며, 주변의 암몬·모압·시리아 유목 민족들과 자주 국경을 맞대고 있었습니다.",
+          [
+            "창세기 30:10-11",
+            "민수기 32:1-5",
+            "민수기 32:33"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "야곱은 임종 직전 축복 예언에서 '갓은 약탈대의 습격을 받겠으나, 그가 그들의 발뒤꿈치를 습격할 것이다'(창세기 49:19)라고 예언했고, 모세 역시 갓 지파를 사자에 비유하며 '지도자의 몫이 거기에 예비되어 있기에, 백성의 우두머리들과 함께 와서 여호와의 의를 행할 것'(신명기 33:20-21)이라고 축복했습니다. 실제로 갓 지파는 요르단 동편에 자기 가족과 가축을 위한 우리를 지은 뒤 약속대로 무장하고 요르단 강을 건너가 가나안 정복 전쟁의 최선봉에서 싸웠으며(여호수아 4:12-13), 훗날 사울과 다윗 시대에도 '얼굴은 사자 얼굴 같고 산의 가젤처럼 빠른' 용맹한 전사들을 배출했습니다(역대기상 12:8).",
+          [
+            "창세기 49:19",
+            "신명기 33:20-21",
+            "역대기상 12:8"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "성경에는 야곱의 아들 갓 외에도 다윗 왕 시대에 충실히 섬긴 예언자이자 선견자 '갓'(사무엘상 22:5; 사무엘하 24:11-19)과, 바빌론 포로 귀환 후 배교한 유대인들이 숭배한 거짓 신 '행운의 신(갓)'(이사야 65:11)이 구분되어 등장합니다. 선견자 갓은 다윗이 인구조사로 범죄했을 때 여호와의 말씀을 가감 없이 전달하고 아라우나의 타작마당에 제단을 쌓도록 인도함으로써 재앙을 그치게 한 충직한 영적 조언자였습니다.",
+          [
+            "사무엘하 24:11-18",
+            "이사야 65:11"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "갓 지파가 자기들의 기업을 먼저 확보한 뒤에도 다른 지파 형제들이 정복을 마칠 때까지 끝까지 함께 싸워 약속을 지킨 것처럼(민수기 32:16-22), 회중의 연합과 형제들의 유익을 위해 내가 기꺼이 동참해야 할 봉사는 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "개밀": {
+      "day": 8,
+      "docid": "004205",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "개밀(그리스어 지자니온, 학명 Lolium temulentum, 흔히 독보리 또는 가라지로 알려짐)은 팔레스타인의 밀밭에서 흔히 자라는 일년생 벼과 잡초입니다. 가장 두드러진 특징은 어린 싹이 돋아나 줄기가 자랄 때에는 참밀(Triticum)과 잎의 모양과 색깔이 놀라울 정도로 똑같아 숙련된 농부조차 구별하기 어렵다는 점입니다. 그러나 이삭이 패고 결실할 시기가 되면 밀 이삭은 무겁게 고개를 숙이며 황금빛 알곡을 맺는 반면, 개밀은 이삭이 꼿꼿이 서 있고 작고 검은빛이 도는 독성 씨앗(에르고트 곰팡이 독소 함유)을 맺어 사람이 먹으면 현기증, 구토, 심하면 사망에 이르게 합니다.",
+          [
+            "마태복음 13:24-30",
+            "마태복음 13:36-43"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "예수 그리스도께서는 '밀과 개밀의 비유'(마태복음 13:24-30, 36-43)를 통해 사도들이 사망한 뒤 그리스도인 회중 안에 배교와 거짓 가르침이 침투할 것을 정확히 예언하셨습니다. 좋은 씨(왕국의 아들들)가 뿌려진 밭에 원수 마귀가 몰래 개밀(악한 자의 아들들)을 덧뿌렸을 때, 집주인은 밀까지 함께 뽑힐까 염려하여 '수확 때까지 둘 다 함께 자라게 두어라'고 명하셨습니다. 그리고 '세상 제도의 종결'인 수확 때가 이르러 천사들이 먼저 개밀을 거두어 불태우고, 의로운 밀은 아버지의 왕국에서 해처럼 밝게 빛나게 된다고 설명하셨습니다.",
+          [
+            "마태복음 13:37-43",
+            "사도행전 20:29-30"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "고대 로마 법률(판덱타이)에는 원한을 품은 사람이 이웃의 밀밭에 독보리(개밀) 씨앗을 몰래 뿌려 농사를 망치게 하는 범죄에 대한 구체적인 처벌 조항이 기록되어 있을 만큼, 예수께서 말씀하신 상황은 당시 농촌 사회에서 실제로 일어나던 악의적 행위였습니다. 또한 개밀의 뿌리는 땅속에서 밀의 뿌리와 단단히 얽혀 자라기 때문에 성장 도중에 개밀을 억지로 뽑아내면 건강한 밀까지 뿌리째 뽑혀 죽게 됩니다. 여호와와 예수께서 왜 성급히 심판하지 않으시고 수확 때까지 기다리셨는지 그 지혜와 참으심을 이해할 수 있습니다.",
+          [
+            "베드로 후서 3:9",
+            "베드로 후서 3:15"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "알곡이 익어 고개를 숙이는 참밀과 달리 꼿꼿이 서서 독성 씨앗을 맺는 개밀의 특성을 생각할 때, 내가 참된 '왕국의 아들'로서 겸손과 사랑의 열매를 맺고 있음을 어떻게 확인할 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "개선 행렬": {
+      "day": 9,
+      "docid": "004479",
+      "par": "",
+      "map": "mediterranean",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "개선 행렬(그리스어 트리암뷰오)은 고대 로마 제국에서 외적에게 결정적인 대승을 거두고 돌아온 최고 사령관에게 원로원이 수여한 최고의 영예로운 공식 퍼레이드였습니다. 개선 장군은 자주색 금수 예복을 입고 네 마리 백마가 끄는 전차를 타며 로마 성문을 지나 카피톨리노 언덕의 신전까지 행진했습니다. 행렬 앞쪽에는 전리품과 정복된 도시의 모형이 실려 갔고, 장군의 전차 뒤에는 쇠사슬에 묶인 적국의 왕과 포로들이 끌려갔으며, 행렬 경로를 따라 제사장들이 향로를 피워 온 거리에 진한 향기가 진동했습니다.",
+          [
+            "고린도 후서 2:14-16",
+            "골로새서 2:15"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "사도 바울은 로마의 개선 행렬이라는 생생한 시사적 배경을 영적으로 적용하여 두 가지 핵심 진리를 선포했습니다. 첫째, 고린도 후서 2:14에서 바울은 '하느님께서는 언제나 우리를 그리스도와 함께 개선 행렬로 이끄시며, 우리를 통해 어디서나 그분에 관한 지식의 향기를 퍼지게 하십니다'라고 썼습니다. 둘째, 골로새서 2:15에서는 예수 그리스도께서 형주 위에서 대속 희생을 바치심으로써 사탄의 정부들과 권위들을 무장 해제시키시고 그들을 '개선 행렬로 이끄시어 공개적인 구경거리로 삼으셨다'고 선언했습니다. 그리스도께서는 패배자가 아니라 우주의 모든 악한 영적 세력을 정복하신 개선 장군이십니다.",
+          [
+            "고린도 후서 2:14-16",
+            "골로새서 2:15"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "로마의 개선 행렬에서 피워 올리는 향기로운 유향과 몰약 냄새는 행진하는 로마 시민들과 승전 군인들에게는 기쁨과 영광과 승리의 향기였지만, 사슬에 묶여 처형장으로 끌려가는 적국 포로들에게는 곧 닥칠 죽음을 예고하는 냄새였습니다. 바울은 바로 이 점을 빗대어 그리스도인들이 전하는 왕국 소식이 '구원받는 사람들에게는 생명에서 생명에 이르는 향기이지만, 멸망하는 사람들에게는 죽음에서 죽음에 이르는 냄새'(고린도 후서 2:15-16)라고 설명했습니다. 동일한 진리의 향기가 듣는 사람의 마음 태도에 따라 정반대의 결과를 낳는 것입니다.",
+          [
+            "고린도 후서 2:15-16"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "우리가 전파하고 생활하는 모든 곳에서 '그리스도에 관한 지식의 향기'가 풍겨 나도록 하기 위해, 나의 말씨와 행동에서 더욱 다듬어야 할 부분은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "거룩, 성결": {
+      "day": 9,
+      "docid": "002055",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경 원어에서 '거룩'(히브리어 코데쉬 및 그리스어 하기오스)의 기본 어원은 '따로 떼어 놓다, 구별하다, 깨끗하고 순결하게 바치다'라는 뜻을 담고 있습니다. 거룩함은 단순히 종교적 의식이나 외적 엄숙함이 아니라, 여호와 하느님의 본질적인 성품이자 그분께 전적으로 헌신하기 위해 세속적이고 불결한 모든 것으로부터 완전히 분리된 도덕적·영적 순결성을 의미합니다(레위기 11:44-45; 이사야 6:3). 천사들(스랍들)이 하늘 보좌 앞에서 '거룩하시다, 거룩하시다, 거룩하시다, 만군의 여호와여!'라고 세 번 거듭 외치는 표현은 히브리어 문법에서 최상급의 절대적 거룩함을 강조하는 방식입니다.",
+          [
+            "레위기 11:44-45",
+            "이사야 6:3",
+            "요한 계시록 4:8"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "성경 전체의 대주제는 바로 여호와의 거룩하신 이름의 거룩하게 됨(성화)입니다. 에덴동산에서 사탄의 반역으로 모독당한 여호와의 거룩한 이름과 주권은 예수 그리스도의 대속과 하느님의 왕국을 통해 온 우주 앞에서 영원히 거룩해질 것입니다(에스겔 36:23; 마태복음 6:9). 또한 여호와께서는 불완전한 인간에게도 '내가 거룩하니 너희도 거룩해야 한다'(베드로 전서 1:15-16)고 명하시며, 그분의 표준에 따라 생각과 행실을 깨끗이 지킬 것을 요구하십니다.",
+          [
+            "에스겔 36:23",
+            "마태복음 6:9",
+            "베드로 전서 1:15-16"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "히브리서 12:14은 '모든 사람과 평화를 추구하고 거룩함을 추구하십시오. 거룩함이 없이는 아무도 주를 보지 못할 것입니다'라고 엄중히 일깨웁니다. 모세 율법에서는 사람이나 그릇이나 날(안식일)이 '거룩하다'고 불렸는데, 이는 그 사물 자체가 신비한 힘을 지녀서가 아니라 여호와를 섬기는 목적을 위해 특별히 구별되었기 때문입니다. 오늘날 그리스도인 역시 자신의 몸과 시간과 재능을 여호와께 기쁘게 받으실 산 희생 제물로 바칠 때 거룩한 백성이 됩니다(로마서 12:1).",
+          [
+            "히브리서 12:14",
+            "로마서 12:1"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "여호와께서 내 삶의 모든 행실에서 '거룩하라'고 부르실 때(베드로 전서 1:15), 세상 사람들로부터 구별되기 위해 내가 더 깨끗이 정리해야 할 생각이나 오락, 습관은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "거룩하게 함": {
+      "day": 9,
+      "docid": "003827",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "'거룩하게 함'(히브리어 카다쉬의 사역형 및 그리스어 하기아스모스)은 사람이나 사물, 장소, 시간을 세속적인 용도에서 분리하여 여호와 하느님께 봉사하도록 거룩하게 구별하고 깨끗하게 만드는 과정과 상태를 가리킵니다(출애굽기 29:44; 데살로니가 전서 4:3-4). 시내 산에서 모세 율법이 수여될 때 백성이 옷을 빨고 몸을 정결하게 하여 여호와를 만날 준비를 한 것이나(출애굽기 19:10, 14), 성막의 제단과 기구들에 거룩한 기름을 발라 구별한 것이 그 대표적인 예입니다.",
+          [
+            "출애굽기 19:10",
+            "출애굽기 29:44",
+            "데살로니가 전서 4:3-4"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "그리스도인 회중이 거룩하게 되는 과정은 삼중의 조화로운 협력을 통해 이루어집니다. 첫째, 아버지 여호와께서 진리의 말씀과 성령으로 제자들을 거룩하게 하시며(요한복음 17:17; 데살로니가 후서 2:13), 둘째, 예수 그리스도께서 자신의 대속의 피로 회중을 깨끗이 씻어 '점이나 주름이 없는 거룩하고 흠 없는 모습'으로 세우시고(에베소서 5:25-27; 히브리서 10:10), 셋째, 그리스도인 각자가 성적 부도덕과 육과 영의 모든 더러움에서 자신을 깨끗이 함으로써 거룩함을 완성해 나갑니다(고린도 후서 7:1).",
+          [
+            "요한복음 17:17",
+            "에베소서 5:25-27",
+            "히브리서 10:10",
+            "고린도 후서 7:1"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "여호와께서는 이스라엘 백성이 우상 숭배와 불순종으로 나라들 가운데서 그분의 이름을 더럽혔을 때 '나라들 가운데서 더럽혀진 내 큰 이름을 내가 반드시 거룩하게 할 것이다. 내가 그들의 눈앞에서 너희 가운데서 거룩하게 될 때에, 나라들은 내가 여호와인 줄 알게 될 것이다'(에스겔 36:23)라고 선언하셨습니다. 우리가 역경 속에서도 여호와의 의로운 표준을 지킬 때, 우리 자신이 여호와의 이름을 거룩하게 하는 산 증인이 됩니다.",
+          [
+            "에스겔 36:23",
+            "베드로 전서 3:15"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "예수께서 기도하신 대로 '진리로 그들을 거룩하게 해 주십시오. 아버지의 말씀은 진리입니다'(요한복음 17:17)라는 말씀이 내 삶에서 실현되도록, 매일 성경 말씀을 읽고 묵상하는 시간을 어떻게 보호할 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "게라사 사람들": {
+      "day": 9,
+      "docid": "001660",
+      "par": "",
+      "map": "galilee",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "마가복음 5:1과 누가복음 8:26에서는 예수께서 갈릴리 바다를 건너 동편 해안에 상륙하신 곳을 '게라사 사람들의 지방'으로 기록하고 있으며, 마태복음 8:28에서는 같은 사건을 '가다라 사람들의 지방'으로 기록했습니다. 게라사(오늘날 요르단의 제라시, Jerash)는 갈릴리 바다 남동쪽 약 55km 내륙에 위치한 데카폴리스의 대도시였으나, 그 행정 관할 구역이나 영향권은 갈릴리 바다 동쪽 해안 일대까지 연결되어 있었고, 해안 바로 곁에는 오늘날 '쿠르시'(Kursi)로 알려진 고대 정착지(비잔틴 시대 기념 성당 유적이 남아 있는 곳)가 자리 잡고 있었습니다. 바로 이 쿠르시 해안에는 돼지 떼가 내리달려 바다에 빠질 수 있는 유일한 가파른 절벽 비탈이 해안선 가까이까지 내려와 있습니다.",
+          [
+            "마가복음 5:1-2",
+            "누가복음 8:26-27",
+            "마태복음 8:28"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "게라사 지방의 무덤 사이에 살던 남자는 쇠사슬과 족쇄마저 끊어 버릴 만큼 괴력을 부리는 '군단'(약 6,000명에 해당하는 로마 군단 단위)의 악귀들에게 사로잡혀 있었습니다(마가복음 5:3-9). 예수께서 그에게서 악귀들을 쫓아내시자, 주변 주민들이 몰려와 이전에 광폭하던 남자가 '옷을 입고 온전한 정신으로 예수의 발치에 앉아 있는 것'(누가복음 8:35)을 목격했습니다. 이는 그리스도의 통치가 사탄의 파괴적인 지배에서 인간을 해방하여 존엄성과 평온을 온전히 회복시켜 준다는 확증입니다.",
+          [
+            "마가복음 5:3-15",
+            "누가복음 8:35"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "고침받은 남자가 떠나가 데카폴리스 전역에 예수께서 행하신 일을 알렸기 때문에, 훗날 예수께서 다시 데카폴리스 지방을 방문하셨을 때(마가복음 7:31-37) 수많은 무리가 두려움 대신 기대감을 안고 그분께 나아와 병자들을 고침받고 여호와께 영광을 돌렸습니다. 한 사람의 충실한 증거가 온 지방의 영적 분위기를 바꾸어 놓은 것입니다.",
+          [
+            "마가복음 5:19-20",
+            "마가복음 7:31-37"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "고침받은 게라사 사람이 데카폴리스에서 담대히 증거한 덕분에 훗날 수많은 사람들이 예수께 나아온 것처럼, 나의 일상적인 증거가 가족이나 이웃의 마음을 여는 씨앗이 되게 하려면 어떻게 할 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "거룩한 곳, 성소": {
+      "day": 10,
+      "docid": "002060",
+      "par": "",
+      "map": "jerusalem",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경에서 '거룩한 곳' 또는 '성소'(히브리어 미크다쉬, 코데쉬 및 그리스어 하기온)는 참하느님 여호와를 숭배하기 위해 따로 구별된 신성한 처소를 가리킵니다(출애굽기 25:8). 광야의 이동식 성막과 예루살렘의 솔로몬 성전은 바깥뜰에서 안쪽으로 들어갈수록 거룩함의 등급이 높아지는 구조로 설계되었습니다. 성소 건물 내부는 두꺼운 수놓은 휘장으로 구분된 두 방, 즉 매일 제사장들이 들어가 등잔대에 불을 밝히고 진설빵을 차리며 분향 제단에 향을 피우는 첫째 칸 '성소'(거룩한 곳)와, 대제사장만이 일 년에 단 한 번 속죄일에 피를 가지고 들어가는 가장 안쪽 방 '지성소'(가장 거룩한 곳)로 이루어져 있었습니다(출애굽기 26:33; 히브리서 9:1-7).",
+          [
+            "출애굽기 25:8",
+            "출애굽기 26:33",
+            "히브리서 9:1-7"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "히브리서 9:8-12, 24은 지상의 성막과 성전이 장차 올 더 위대한 영적 실체의 '모형'이자 '그림자'였음을 명확히 밝혀 줍니다. 땅의 성소가 아니라 '참된 천막, 곧 사람이 아니라 여호와께서 세우신 천막'(히브리서 8:2)이 바로 하느님의 위대한 영적 성전입니다. 대제사장 예수 그리스도께서는 염소와 황소의 피가 아니라 자신의 완전한 생명의 피를 가지고 '하늘 자체'(지성소의 실체)에 들어가셔서 여호와 앞에 나타나심으로 우리를 위해 영원한 구출을 얻으셨습니다(히브리서 9:12, 24).",
+          [
+            "히브리서 8:2",
+            "히브리서 9:11-12",
+            "히브리서 9:24"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "마태복음 24:15과 마가복음 13:14에서 예수께서는 다니엘 예언을 인용하시며 '황폐하게 하는 혐오스러운 것이 거룩한 곳에 서 있는 것을 보거든'이라고 경고하셨습니다. 1세기에는 기원 66년 로마 군대가 예루살렘 성전(거룩한 곳)을 포위하고 성벽을 무너뜨리려 한 사건으로 성취되었으며, 현대에는 세상의 정치 기구(국제 연합)가 하느님의 왕국만이 가져올 평화와 안전을 대신하겠다고 주장하며 숭배의 자리에 서려는 시도로 성취됩니다. 영적 분별력을 지닌 그리스도인은 징조를 보고 지체 없이 행동해야 합니다.",
+          [
+            "마태복음 24:15-16",
+            "다니엘 11:31"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "대제사장 예수 그리스도께서 하늘의 참된 성소에 들어가 우리를 위해 중보해 주신다는 사실을 깨달을 때(히브리서 10:19-22), 여호와께 기도로 나아가는 나의 태도는 얼마나 더 확신과 경외심으로 가득 차야 합니까?",
+          []
+        ]
+      ]
+    },
+    "거룩한 기둥": {
+      "day": 10,
+      "docid": "003788",
+      "par": "",
+      "map": "canaan",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "거룩한 기둥(히브리어 맛세바)은 가나안 사람들과 주변 이방 민족들이 산당이나 제단 곁에 세워 놓고 바알을 비롯한 남성 다산 신들의 상징물로 숭배하던 돌기둥(오벨리스크 또는 입석)을 가리킵니다(출애굽기 23:24; 열왕기상 14:23). 고고학 발굴을 통해 게셀, 하솔, 므깃도 등 고대 가나안 신전 터에서 높이 1~3m에 이르는 다듬지 않은 돌기둥들이 여러 개 나란히 세워진 채 발견되었습니다. 이 기둥들은 종종 여성 신 아세라를 상징하는 나무 기둥인 '신성한 목상'(아셰라)과 짝을 이루어 가나안의 음란한 다산 숭배의 중심 대상으로 사용되었습니다.",
+          [
+            "출애굽기 23:24",
+            "신명기 16:22",
+            "열왕기상 14:23"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "족장 시대에 야곱이 벧엘에서 베개로 삼았던 돌을 기둥으로 세우고 기름을 부어 여호와와의 서원을 기념한 행위는 순수한 기념비였으나(창세기 28:18, 22), 가나안 민족들이 돌기둥을 우상 숭배의 대상으로 타락시킨 이후 여호와께서는 이스라엘에게 '너희는 자기를 위해 거룩한 기둥을 세우지 마라. 그것은 너희 하느님 여호와께서 미워하시는 것이다'(신명기 16:22)라고 엄격히 금하셨습니다. 훗날 히스기야와 요시야 같은 충실한 유다 왕들은 종교 개혁을 단행할 때 산당과 함께 모든 거룩한 기둥을 산산조각으로 부수어 버림으로써 여호와의 승인을 받았습니다(열왕기하 18:4; 23:14).",
+          [
+            "창세기 28:18",
+            "열왕기하 18:4",
+            "열왕기하 23:14"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "기원전 10세기경 아시리아의 왕 살만에셀 3세가 세운 '검은 오벨리스크'에는 북왕국 이스라엘 왕 예후가 조공을 바치며 엎드린 모습이 새겨져 있습니다. 예후는 바알 선지자들과 바알의 거룩한 기둥을 모두 불태우고 부수어 북왕국에서 바알 숭배를 뿌리 뽑는 데는 단호했지만(열왕기하 10:26-28), 정치적 안정을 꾀하려다 벧엘과 단의 금송아지 숭배는 제거하지 못해 온전한 충절에는 미치지 못했습니다. 우상 숭배는 부분적인 타협이 아니라 뿌리째 제거해야 함을 보여 줍니다.",
+          [
+            "열왕기하 10:26-29",
+            "요한 첫째서 5:21"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "히스기야와 요시야가 백성에게 걸림돌이 되던 모든 '거룩한 기둥'을 철저히 부수어 버린 것처럼, 오늘 내 삶에서 여호와께 드리는 온전한 정성을 방해하는 현대의 우상(물질, 여가, 자존심)을 제거하기 위해 무엇을 할 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "거룩한 영, 성령": {
+      "day": 10,
+      "docid": "002061",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "거룩한 영(히브리어 루아흐 코데쉬 및 그리스어 프뉴마 하기온)은 인격을 가진 별개의 신격(삼위일체의 위격)이 아니라, 전능하신 창조주 여호와 하느님께서 자신의 뜻과 목적을 이루시기 위해 내보내어 사용하시는 보이지 않는 역동적인 활동력입니다(창세기 1:2; 시편 104:30; 누가복음 1:35). 성경 원어에서 '영'을 뜻하는 '루아흐'와 '프뉴마'는 기본적으로 '바람·숨결'을 의미하며, 바람 자체는 눈에 보이지 않지만 나무를 흔들고 배를 움직이는 강력한 힘을 발휘하는 것처럼 하느님의 영도 피조물에게 부어져 놀라운 능력을 행합니다(요한복음 3:8; 사도행전 2:2-4).",
+          [
+            "창세기 1:2",
+            "시편 104:30",
+            "누가복음 1:35",
+            "사도행전 2:2-4"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "성경의 모든 핵심 사건은 여호와의 거룩한 영을 통해 성취되었습니다. 창조 시에 물질 우주를 질서 있게 빚으신 힘도(창세기 1:2), 40여 명의 성경 필자들에게 하느님의 정확한 생각을 불어넣어 성경을 기록하게 하신 힘도(디모데 후서 3:16; 베드로 후서 1:21), 처녀 마리아의 태중에 예수께서 잉태되게 하시고 요르단 강에서 예수를 메시아(기름부음받은 자)로 임명하신 힘도(마태복음 3:16), 그리고 기원 33년 오순절에 제자들에게 부어져 전 세계 왕국 전파 활동을 일으킨 힘도 모두 여호와의 거룩한 영입니다(사도행전 1:8).",
+          [
+            "디모데 후서 3:16",
+            "베드로 후서 1:21",
+            "마태복음 3:16",
+            "사도행전 1:8"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "성경에서 사람들이 성령으로 '가득 차게 된다'거나(에베소서 5:18), 성령이 '부어진다'거나(사도행전 2:17), 성령이 '소멸될' 수 있다(데살로니가 전서 5:19)고 표현한 점은 거룩한 영이 인격체가 아니라 하느님의 활동력임을 명백히 입증합니다. 또한 예수께서는 하늘의 아버지께서 '청하는 사람들에게 거룩한 영을 얼마나 더 기꺼이 주시겠습니까!'(누가복음 11:13)라고 약속하셨습니다. 우리는 기도와 성경 연구, 회중 집회를 통해 언제든 이 강력한 힘을 공급받을 수 있습니다.",
+          [
+            "누가복음 11:13",
+            "에베소서 4:30",
+            "데살로니가 전서 5:19"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "여호와의 거룩한 영이 내 삶에서 자유롭게 작용하여 '영의 열매'(갈라디아서 5:22-23)를 맺도록 하기 위해, 성령을 근심하게 할 수 있는 생각이나 행동을 피하고 기도로 성령을 구하는 습관을 어떻게 강화할 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "거룩함": {
+      "day": 10,
+      "docid": "002055",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "거룩함(히브리어 코데쉬 및 그리스어 하기오쉬네, 호시오테스)은 도덕적 순결, 영적 깨끗함, 그리고 여호와 하느님께 대한 변함없는 충성과 경건한 헌신을 아우르는 포괄적인 상태입니다(누가복음 1:75; 데살로니가 전서 3:13). 특히 그리스어 '호시오테스'(hosiotēs)는 하느님의 의로운 법과 기대에 대한 깊은 충성심과 경건함을 강조하며, 바울은 에베소서 4:24에서 그리스도인이 입어야 할 '새 인간성'이 '하느님의 뜻에 따라 참된 의와 충성(거룩함) 가운데 창조되었다'고 설명합니다.",
+          [
+            "누가복음 1:75",
+            "에베소서 4:24",
+            "데살로니가 전서 3:13"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "시편 96:9은 온 땅의 거주민들에게 '거룩한 예복을 입고 여호와께 몸을 굽혀라'고 초대합니다. 여호와의 우주적 숭배에 참여하는 모든 피조물은 내면의 정결함과 외면의 단정하고 경건한 행실을 갖추어야 합니다. 히브리서 12:10은 여호와께서 사랑하는 자녀들을 징계하고 훈련하시는 목적이 '우리가 그분의 거룩함에 참여하게 하시려는 것'이라고 밝혀 줍니다. 즉, 여호와께서 우리에게 요구하시는 거룩함은 무거운 짐이 아니라, 창조주의 영광스러운 성품을 닮아 영원한 생명에 이르게 하는 최고의 축복입니다.",
+          [
+            "시편 96:9",
+            "히브리서 12:10"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "바리새인들은 손을 씻는 의식이나 옷술의 길이 같은 외적인 규례를 지키는 것이 거룩함이라고 착각했지만, 예수께서는 마음속에서 나오는 악한 생각, 위선, 탐욕, 교만이 사람을 더럽힌다고 지적하셨습니다(마가복음 7:20-23). 참된 거룩함은 겉치레가 아니라 아무도 보지 않는 곳에서도 여호와를 경외함으로 생각과 동기를 깨끗이 지키는 데서 드러납니다(고린도 후서 7:1).",
+          [
+            "마가복음 7:20-23",
+            "디모데 전서 2:8"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "여호와께서 내 삶을 훈련하고 다듬으실 때, 그것을 단순한 어려움으로 여기지 않고 '그분의 거룩함에 참여하는 기회'(히브리서 12:10)로 받아들이기 위해 어떤 마음가짐을 지녀야 합니까?",
+          []
+        ]
+      ]
+    },
+    "거미": {
+      "day": 11,
+      "docid": "",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경에서 거미(히브리어 아카비쉬 및 세마미트)는 정교하게 거미줄을 치는 절지동물과(욥기 8:14; 이사야 59:5), 벽을 기어오르는 작은 도마뱀붙이(잠언 30:28)를 구분하여 묘사합니다. 팔레스타인에는 수백 종의 거미가 서식하며, 거미는 복부의 실샘에서 단백질 액체를 분비해 공기 중에서 굳혀 강철보다 인장력이 뛰어난 미세한 거미줄을 짭니다. 그러나 거미줄은 바람이나 손짓 한 번에도 쉽게 찢어지고 빗자루에 쓸려 나가는 매우 연약한 구조물입니다.",
+          [
+            "욥기 8:14-15",
+            "이사야 59:5-6",
+            "잠언 30:28"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "욥기 8:14-15은 여호와를 잊어버린 배교자의 헛된 희망과 신뢰 대상을 '거미줄(거미집)'에 비유합니다. 사람이 자기 안전을 위해 쌓아 올린 부와 세속적 권력, 거짓 종교의 교리는 겉보기에 정교해 보일지라도 심판의 바람이 불면 한순간에 무너져 내리는 거미줄에 불과합니다. 또한 이사야 59:5-6에서는 악인들이 꾸미는 계략을 '거미줄을 짜는 것'에 비유하며, 거미줄로 옷을 만들어 입을 수 없듯이 불의한 행위로는 결코 하느님의 심판 앞에서 자신을 가릴 수 없음을 경고합니다.",
+          [
+            "욥기 8:14-15",
+            "이사야 59:5-6"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "잠언 30:28에 나오는 '손으로 잡을 수 있는 도마뱀붙이(개역판 등 일부 번역본의 거미)가 왕궁에도 있다'는 표현은 작고 보잘것없는 피조물조차 창조주께서 주신 발바닥의 미세한 흡착 구조 덕분에 매끄러운 대리석 왕궁 벽면을 자유자재로 오르내리는 지혜를 지녔음을 보여 줍니다. 여호와의 창조물에는 우연이 없으며, 가장 작은 생물에게도 생존에 꼭 맞는 정밀한 설계가 담겨 있습니다.",
+          [
+            "잠언 30:24",
+            "잠언 30:28"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "세상 사람들이 의지하는 재물이나 인간 제도가 바람 앞의 '거미줄'과 같음을 기억할 때(욥기 8:14), 내가 여호와와 그분의 왕국에만 온전한 신뢰를 두고 있는지 어떻게 점검할 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "거짓 예언자": {
+      "day": 11,
+      "docid": "001487",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "거짓 예언자(히브리어 나비 셰케르 및 그리스어 프슈도프로페테스)는 여호와 하느님께서 보내시지도 않았는데도 '여호와의 말씀이다'라고 참칭하며 백성을 그릇된 길로 인도하는 자들을 가리킵니다(예레미야 14:14; 23:21). 모세 율법에서는 거짓 예언자를 판별하는 두 가지 명확한 기준을 제시했습니다. 첫째, 여호와의 이름으로 예언한 말이 실제로 성취되지 않는 경우이며(신명기 18:20-22), 둘째, 설령 표징이나 전조가 이루어지더라도 백성을 참하느님 여호와께로부터 떠나 다른 신들을 섬기게 부추기는 경우입니다(신명기 13:1-5).",
+          [
+            "신명기 13:1-5",
+            "신명기 18:20-22",
+            "예레미야 14:14"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "유다 멸망 직전 예레미야 시대의 거짓 예언자들은 회개를 촉구하는 대신 '평화가 있을 것입니다! 칼이나 기근이 닥치지 않을 것입니다'(예레미야 6:14; 14:13)라며 백성의 귀를 즐겁게 하는 거짓 안도감을 심어 주었습니다. 예수 그리스도께서도 '거짓 예언자들을 조심하십시오. 그들은 양의 탈을 쓰고 여러분에게 오지만 속에는 굶주린 이리들입니다. 여러분은 그들의 열매로 그들을 알아볼 것입니다'(마태복음 7:15-16)라고 경고하셨습니다. 마지막 날에도 수많은 거짓 예언자가 일어나 사람들을 미혹하지만(마태복음 24:11, 24), 참그리스도인들은 성경 진리와 생활의 열매로 그들을 분명히 분별합니다.",
+          [
+            "예레미야 6:14",
+            "마태복음 7:15-20",
+            "마태복음 24:11"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "예레미야 28장에 등장하는 거짓 예언자 하나냐는 여호와께서 바빌론의 멍에를 2년 안에 꺾으실 것이라며 나무 멍에를 부러뜨리는 연극까지 펼쳤으나, 예레미야를 통해 그해 일곱째 달에 죽으리라는 여호와의 선고를 받고 그대로 사망했습니다(예레미야 28:10-17). 반대로 진정한 예언자는 인기에 영합하지 않고 여호와의 말씀을 가감 없이 전하며, 그 열매는 언제나 사람을 창조주 여호와께 더 가까이 이끕니다(요한 첫째서 4:1).",
+          [
+            "예레미야 28:15-17",
+            "요한 첫째서 4:1"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "오늘날 세상의 사상과 거짓 가르침이 '양의 탈'을 쓰고 다가올 때(마태복음 7:15), 영적 분별력을 날카롭게 유지하기 위해 매일 성경 말씀을 어떻게 기준 삼아야 합니까?",
+          []
+        ]
+      ]
+    },
+    "거짓말": {
+      "day": 11,
+      "docid": "002738",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경에서 거짓말(히브리어 카자브, 셰케르 및 그리스어 프슈도스)은 고의로 사실을 왜곡하거나 속일 목적으로 진실이 아닌 말을 하는 행위를 뜻합니다(레위기 19:11; 골로새서 3:9). 거짓말의 최초 발원지는 바로 에덴동산의 뱀, 곧 사탄 마귀입니다. 하와에게 '너희는 결코 죽지 않을 것이다'(창세기 3:4)라고 말함으로써 창조주 여호와를 거짓말쟁이로 모함한 사탄에 대해 예수께서는 '그는 처음부터 살인자였으며 진리 안에 굳게 서 있지 않았습니다. 그 안에 진리가 없기 때문입니다. 그가 거짓말을 할 때에는 자기 본성에서 우러나와 말합니다. 그는 거짓말쟁이이며 거짓의 아버지이기 때문입니다'(요한복음 8:44)라고 정의하셨습니다.",
+          [
+            "창세기 3:4",
+            "레위기 19:11",
+            "요한복음 8:44",
+            "골로새서 3:9"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "여호와는 '거짓말하실 수 없는 하느님'(디도서 1:2; 히브리서 6:18)이시며, 잠언 6:16-19은 여호와께서 미워하시는 일곱 가지 가운데 '거짓된 혀'와 '거짓말을 내뱉는 거짓 증인'을 두 번이나 명시합니다. 초기 그리스도인 회중에서 아나니아와 삽비라가 밭을 판 값의 일부를 감추고 전부인 것처럼 성령을 속였을 때 즉각 심판을 받은 사건(사도행전 5:1-11)은 여호와께서 회중의 순결성과 진실성을 얼마나 엄중히 여기시는지 보여 줍니다. 결국 회개하지 않는 모든 거짓말쟁이는 '새 예루살렘'에 들어가지 못하고 둘째 사망인 불못에 처해집니다(요한 계시록 21:8, 27).",
+          [
+            "잠언 6:16-19",
+            "사도행전 5:3-5",
+            "디도서 1:2",
+            "요한 계시록 21:8"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "성경에서 라합이 여리고 정탐꾼들을 숨겨 주고 추격병들에게 다른 방향으로 갔다고 말한 경우(여호수아 2:4-5)나, 히브리 산파들이 파라오의 유아 살해 명령을 피하기 위해 지혜롭게 대답한 경우(출애굽기 1:18-20)는 악의적으로 남을 해치는 '거짓말'이 아니라, 무고한 생명을 보호하기 위해 알 권리가 없는 적대자에게 정보를 감춘 의로운 행동이었습니다. 여호와께서는 라합과 산파들의 믿음과 생명을 존중하는 태도를 축복하셨습니다(히브리서 11:31; 야고보서 2:25).",
+          [
+            "출애굽기 1:18-20",
+            "여호수아 2:4-5",
+            "히브리서 11:31"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "사도 바울이 '이제 여러분은 거짓을 버렸으니 각자 이웃과 진실을 말하십시오. 우리는 서로에게 속한 지체들이기 때문입니다'(에베소서 4:25)라고 권고한 것처럼, 가정과 회중 안에서 투명하고 신뢰받는 대화를 나누기 위해 무엇을 실천해야 합니까?",
+          []
+        ]
+      ]
+    },
+    "거친 광야, 광야": {
+      "day": 11,
+      "docid": "004608",
+      "par": "",
+      "map": "canaan",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경에서 광야(히브리어 미드바르, 아라바 및 그리스어 에레모스)는 사람이 정착하여 농사를 짓지 않는 드넓은 초원, 반사막 지대, 바위산과 급류 골짜기가 펼쳐진 미개척 황무지를 가리킵니다(신명기 8:15; 마태복음 3:1). 특히 시나이 광야, 바란 광야, 신 광야, 유다 광야는 낮에는 타는 듯한 햇볕과 건조한 열기가 몰아치고 밤에는 기온이 급강하하며, 불뱀과 전갈이 도사리고 물과 양식을 구하기 극도로 어려운 척박한 환경이었습니다(예레미야 2:6).",
+          [
+            "신명기 8:15",
+            "예레미야 2:6",
+            "마태복음 3:1"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "광야는 성경에서 영적 훈련과 시련, 그리고 여호와께 대한 전적인 의존을 배우는 학교였습니다. 이스라엘 백성이 이집트를 탈출한 뒤 40년 동안 광야를 방랑한 목적에 대해 모세는 '당신의 하느님 여호와께서 당신을 겸손하게 하시고 시험하셔서 당신의 마음속에 무엇이 있는지, 곧 당신이 그분의 계명을 지키는지 지키지 않는지 알아보려고 하신 것'(신명기 8:2)이라고 설명했습니다. 여호와께서는 광야에서 매일 하늘의 만나를 내리시고 반석에서 물을 내시며 옷과 신발이 닳지 않게 보호해 주셨습니다(신명기 8:3-4). 또한 예수께서도 침례받으신 직후 유다 광야에서 40일간 금식하시며 사탄의 세 가지 유혹을 오직 '기록되어 있습니다'라는 하느님의 말씀으로 물리치셨습니다(마태복음 4:1-11).",
+          [
+            "신명기 8:2-4",
+            "마태복음 4:1-11"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "성경 예언에서는 영적·문자적 회복의 축복을 묘사할 때 자주 광야의 변화를 사용합니다. 이사야 35:1, 6은 '광야와 메마른 땅이 환희에 넘치고, 사막 평원이 기뻐하며 사프란처럼 꽃을 피울 것이다... 광야에서 물이 솟아나고, 사막 평원에서 시내가 흐를 것이기 때문이다'라고 예언했습니다. 1차적으로 바빌론 포로에서 돌아온 유다 땅의 회복으로, 영적으로는 오늘날 전 세계 여호와의 숭배자들이 누리는 풍요로운 영적 낙원으로, 그리고 장차 하느님의 왕국 통치 아래 지구 전체가 에덴동산처럼 변모할 실제 낙원으로 성취됩니다.",
+          [
+            "이사야 35:1-2",
+            "이사야 35:6-7"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "황량하고 메마른 세상이라는 '광야'를 지나 약속된 신세계로 향하는 여정 속에서, 이스라엘 백성처럼 불평하지 않고 매일 여호와께서 공급하시는 영적 '만나'에 감사하며 의지하려면 어떻게 해야 합니까?",
+          []
+        ]
+      ]
+    },
+    "건조, 가뭄": {
+      "day": 12,
+      "docid": "",
+      "par": "",
+      "map": "canaan",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "약속의 땅 팔레스타인의 기후는 10월 중순부터 이듬해 4월까지 비가 내리는 우기(이른 비와 늦은 비)와, 5월부터 9월까지 거의 비가 내리지 않는 건기로 뚜렷하게 나뉩니다(신명기 11:14). 건기 동안에는 밤마다 지중해에서 불어오는 습한 바람이 내륙의 서늘한 공기와 만나 맺히는 '풍부한 이슬'이 포도와 올리브, 여름 작물을 살리는 생명수 역할을 했습니다(창세기 27:28; 신명기 33:28). 따라서 우기에 비가 오지 않거나 이슬마저 끊기는 극심한 가뭄(히브리어 바초레트, 호레브)은 곧바로 기근과 가축의 죽음, 국가적 생존 위기로 이어졌습니다.",
+          [
+            "신명기 11:14",
+            "신명기 33:28",
+            "예레미야 14:1-4"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "여호와께서는 이스라엘과 맺으신 율법 계약에서 제때 내리는 비와 풍요로운 수확을 그분께 순종할 때 주시는 축복으로 약속하셨으며(레위기 26:3-4), 반대로 백성이 바알 같은 거짓 다산 신을 숭배하며 배교할 때에는 하늘을 놋쇠처럼 닫아 비를 멈추시는 징계를 경고하셨습니다(신명기 28:23-24). 북왕국 아합 왕 시대에 예언자 엘리야의 기도로 3년 6개월 동안 비도 이슬도 내리지 않은 대가뭄(열왕기상 17:1; 누가복음 4:25)은 바알이 비의 신이 아니라 오직 여호와만이 자연 법칙과 생명수를 주관하시는 참하느님이심을 입증한 심판이었습니다.",
+          [
+            "레위기 26:3-4",
+            "신명기 28:23-24",
+            "열왕기상 17:1",
+            "누가복음 4:25"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "아모스 8:11은 문자적인 가뭄보다 훨씬 더 치명적인 '영적 가뭄'을 경고합니다. '보라! 날이 오고 있다. 주권자인 주 여호와의 말이다. 내가 그 땅에 기근을 보낼 것이니, 빵이 없어 겪는 기근도 아니고 물이 없어 겪는 갈증도 아니라, 여호와의 말씀을 듣지 못해 겪는 기근일 것이다.' 오늘날 거짓 종교 세계는 진리의 생수가 말라 영적 가뭄에 시달리고 있지만, 여호와의 조직은 계시록 22:17의 초대처럼 '목마른 사람은 누구든지 와서 생명수를 거저 마시라'고 외치며 풍성한 영적 비를 내리고 있습니다.",
+          [
+            "아모스 8:11",
+            "요한 계시록 22:17"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "가뭄의 해에도 물가에 심겨 잎이 푸르고 열매를 맺는 나무처럼(예레미야 17:7-8), 세상의 영적·경제적 위기 속에서도 흔들리지 않기 위해 내 뿌리를 여호와의 말씀에 얼마나 깊이 내리고 있습니까?",
+          []
+        ]
+      ]
+    },
+    "검, 칼": {
+      "day": 12,
+      "docid": "004289",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경 시대의 검(히브리어 헤레브 및 그리스어 마카이라, 롬파이아)은 청동이나 단조 철로 만든 양날 또는 외날 무기였으며, 길이는 단검(약 30~45cm, 사사기 3:16)에서 장검(약 60~90cm)까지 다양했습니다. 로마 군단병이 허리에 차던 짧은 양날 검 '글라디우스'(마카이라)는 근접 백병전에서 적의 갑옷 틈새를 정확히 찌르는 데 최적화된 무기였습니다. 고대 사회에서 검은 왕과 통치자가 보유한 사법적 처벌 권한과 군사적 주권을 상징했습니다(로마서 13:4).",
+          [
+            "사사기 3:16",
+            "로마서 13:4"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "에덴동산 동쪽 입구에서 범죄한 아담과 하와가 생명나무에 접근하지 못하도록 그룹들과 함께 배치된 '계속 도는 불타는 칼날'(창세기 3:24)에서 시작하여, 성경 전체에서 검은 여호와의 의로운 심판 집행을 상징합니다(이사야 34:5-6; 요한 계시록 19:15, 21). 한편, 예수 그리스도께서는 잡히시던 밤 베드로가 칼을 뽑아 대제사장의 종 말고의 귀를 베었을 때 '칼을 칼집에 도로 꽂으십시오. 칼을 잡는 사람은 모두 칼로 망할 것입니다'(마태복음 26:52)라고 명하심으로써 참그리스도인들이 육적인 무기와 폭력을 완전히 포기해야 함을 확립하셨습니다. 대신 그리스도인은 '영의 검, 곧 하느님의 말씀'(에베소서 6:17)을 영적 전신 갑주의 유일한 공격 무기로 사용합니다.",
+          [
+            "창세기 3:24",
+            "마태복음 26:52",
+            "에베소서 6:17",
+            "요한 계시록 19:15"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "히브리서 4:12은 '하느님의 말씀은 살아 있고 힘을 발휘하며 어떤 양날 칼보다도 더 날카로워서, 영혼과 영, 그리고 관절과 골수까지 찔러 가르고 마음의 생각과 의도를 분별할 수 있습니다'라고 설명합니다. 육적인 검은 육신을 상하게 할 뿐이지만, 영의 검인 하느님의 말씀은 사람의 가장 깊은 속마음과 동기를 꿰뚫어 보고 죄악된 욕망을 도려내어 영원한 생명으로 인도합니다. 이사야 2:4과 미가 4:3의 예언대로, 오늘날 여호와의 백성은 문자적인 칼을 쳐서 보습을 만들고 다시는 전쟁을 배우지 않습니다.",
+          [
+            "이사야 2:4",
+            "히브리서 4:12"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "봉사나 개인 연구 중에 '영의 검, 곧 하느님의 말씀'(에베소서 6:17)을 능숙하게 사용하여 거짓 추론을 물리치고 진리를 갈망하는 사람들의 마음을 감동시키기 위해 어떤 성구들을 잘 익혀 두어야 합니까?",
+          []
+        ]
+      ]
+    },
+    "겨자씨": {
+      "day": 12,
+      "docid": "",
+      "par": "",
+      "map": "galilee",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "팔레스타인에서 재배되던 검은 겨자(학명 Brassica nigra)의 씨앗은 지름이 약 1mm에 불과해 당시 갈릴리 농부들이 파종하던 모든 농작물 씨앗 가운데 가장 작은 씨앗이었습니다(마태복음 13:31-32). 유대인의 일상 비유에서도 '겨자씨 한 알만큼'은 극히 작은 크기나 분량을 나타내는 관용구였습니다. 그러나 이 작은 씨앗이 비옥한 갈릴리 토양에 심기면 한 해 동안 무려 3~4.5m 높이까지 자라 굵은 줄기와 무성한 가지를 뻗어, 팔레스타인의 다른 1년생 채소들과 달리 마치 작은 나무처럼 되어 참새와 방울새들이 그 그늘에 깃들일 정도가 됩니다.",
+          [
+            "마태복음 13:31-32",
+            "누가복음 13:18-19"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "예수께서는 겨자씨의 비유를 두 가지 중요한 영적 교훈에 적용하셨습니다. 첫째, 하늘 왕국의 놀라운 확장성입니다(마태복음 13:31-32). 기원 33년 예루살렘 다락방에 모인 약 120명의 소수 제자로 출발한 그리스도인 회중은 마치 작은 겨자씨가 거대한 나무로 자라듯 로마 제국 전역과 오늘날 온 땅 240여 개 나라와 지역으로 뻗어 나가 수많은 의로운 사람들이 영적 피난처와 양식을 얻는 거대한 왕국 조직으로 성장했습니다. 둘째, 믿음의 질적 능력입니다(마태복음 17:20; 누가복음 17:6). 제자들이 귀신 들린 소년을 고치지 못했을 때, 예수께서는 '겨자씨 한 알만 한 믿음이라도 있다면' 산을 옮길 수 있다고 가르치셨습니다. 믿음의 양이 많아야 하는 것이 아니라, 작더라도 살아 있고 진실한 믿음이면 여호와의 능력과 연결되어 불가능해 보이는 장애물도 극복할 수 있음을 보여 줍니다.",
+          [
+            "마태복음 17:20",
+            "누가복음 17:6"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "일부 비평가들은 식물학적으로 겨자씨보다 더 작은 난초 씨앗 등이 있다고 주장하지만, 예수께서는 전 세계 식물학 강의가 아니라 갈릴리 농부가 '자기 밭에 가져다 심는 씨앗'(마태복음 13:31) 가운데 가장 작은 것을 정확히 가리켜 말씀하신 것입니다. 또한 마가복음 4:32이 언급하듯 '큰 가지들을 내어 하늘의 새들이 그 그늘 아래 깃들일 수 있게' 된다는 묘사는 갈릴리 호수 주변의 실제 겨자밭 생태와 정확히 일치합니다.",
+          [
+            "마가복음 4:30-32"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "내가 가진 힘이나 봉사의 열매가 처음에는 '겨자씨 한 알'처럼 작아 보일지라도, 여호와께서 자라게 하신다는 믿음으로 꾸준히 씨를 뿌릴 때 어떤 결과를 기대할 수 있습니까?",
+          []
+        ]
+      ]
+    },
+    "결혼": {
+      "day": 12,
+      "docid": "",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "결혼은 인간 사회가 생겨나기 전 에덴동산에서 창조주 여호와 하느님께서 직접 제정하신 최초의 신성한 제도입니다(창세기 2:18, 22-24). 여호와께서는 아담을 위해 그와 '잘 어울리는 돕는 자'로 하와를 창조하시고 직접 아담에게 데려오셔서 첫 결혼식을 주례하셨습니다. 성경은 남편과 아내가 '한 몸이 될 것'이라고 선언하며(창세기 2:24), 예수 그리스도께서는 이 원리를 재확인하시면서 '그러므로 하느님께서 짝지어 주신 것을 사람이 갈라놓아서는 안 됩니다'(마태복음 19:4-6)라고 명하셨습니다.",
+          [
+            "창세기 2:18",
+            "창세기 2:22-24",
+            "마태복음 19:4-6"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "성경에서 결혼은 단순한 사회적 계약을 넘어 여호와 앞에서의 신성한 서약이자(말라기 2:14), 그리스도와 기름부음받은 회중 사이의 영적 연합을 비유하는 숭고한 모형입니다(에베소서 5:22-33; 요한 계시록 19:7-9). 사도 바울은 남편들에게 그리스도께서 회중을 위해 자신을 내주신 것처럼 아내를 자기 몸같이 사랑하라고 권고하고, 아내들에게는 남편에게 깊은 존경심을 나타내라고 가르쳤습니다(에베소서 5:25, 28, 33). 또한 '결혼은 모든 사람 가운데서 존중히 여겨야 하며, 결혼의 침상은 더럽히지 말아야 합니다'(히브리서 13:4)라는 말씀은 부부간의 순결과 충실함이 여호와의 축복의 기초임을 강조합니다.",
+          [
+            "말라기 2:14",
+            "에베소서 5:25-33",
+            "히브리서 13:4"
+          ]
+        ],
+        [
+          "💎 놓치기 쉬운 세부 사항 및 실용적 유익점",
+          "전도서 4:9-12은 성공적인 결혼의 비결을 '세 겹 줄은 쉽게 끊어지지 않는다'는 지혜의 말씀으로 요약합니다. 남편과 아내라는 두 가닥의 줄에 창조주 여호와 하느님이라는 가장 튼튼한 중심 가닥이 함께 꼬여 있을 때, 부부는 인생의 어떤 풍파와 시련도 함께 이겨 낼 수 있습니다. 성경은 성적 부도덕(포르네이아)만이 재혼이 허용되는 유일한 성경적 이혼 사유임을 분명히 밝히고 있습니다(마태복음 19:9).",
+          [
+            "전도서 4:9-12",
+            "마태복음 19:9",
+            "고린도 전서 7:39"
+          ]
+        ],
+        [
+          "❓ 개인 묵상 및 연구 질문",
+          "가정 안에서 창조주 여호와를 '세 겹 줄'의 가장 중심에 모시기 위해(전도서 4:12), 배우자와 함께 영적 활동을 나누고 따뜻한 말로 격려하는 일에서 내가 실천할 점은 무엇입니까?",
+          []
+        ]
+      ]
+    },
+    "겸손": {
+      "day": 13,
+      "docid": "002103",
+      "par": "",
+      "map": "",
+      "sections": [
+        [
+          "📌 핵심 사실 및 역사·지리·원어 배경",
+          "성경 원어에서 겸손(히브리어 아나와 및 그리스어 타페이노프로쉬네)은 자신을 비하하거나 무능하다고 여기는 열등감이 아니라, 창조주 여호와 하느님의 무한한 위대하심 앞에서 자신의 한계를 정확히 인식하고 낮아진 마음 상태를 뜻합니다(미가 6:8; 빌립보서 2:3). 고대 그리스·로마 문화에서는 '타페이노스'(낮아짐)를 노예나 비천한 사람에게 쓰는 경멸적 단어로 여겼으나, 성경은 겸손을 모든 미덕의 토대이자 참된 지혜의 출발점으로 높여 세웠습니다(잠언 11:2; 15:33).",
+          [
+            "잠언 11:2",
+            "미가 6:8",
+            "빌립보서 2:3"
+          ]
+        ],
+        [
+          "🔗 성경 전체 주제와의 연결점",
+          "겸손의 가장 위대한 본은 하늘과 땅의 주권자이신 여호와 하느님과 그분의 독생자 예수 그리스도이십니다. 시편 113:5-6은 여호와께서 '몸을 굽혀 하늘과 땅을 굽어보시는 분'이라고 찬양하며, 다윗은 '당신의 겸손이 저를 크게 만듭니다'(시편 18:35)라고 고백했습니다. 예수 그리스도께서는 하느님과 동등하게 되려고 생각하지 않으시고 오히려 자기를 비워 종의 모습을 취하시고 형주에서 죽기까지 순종하심으로써 우주에서 가장 높은 지위로 높여지셨습니다(빌립보서 2:5-11). 야고보서 4:6과 베드로 전서 5:5-6은 '하느님께서는 거만한 자들은 대적하시지만, 겸손한 사람들에게는 과분한 친절을 베푸신다'고 확증합니다.",
+          [
+            "시편 18:
